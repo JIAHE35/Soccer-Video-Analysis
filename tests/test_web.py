@@ -1,4 +1,4 @@
-"""V0.8 integration tests. Synthetic media, no model download or match footage."""
+"""Web integration tests. Synthetic media, no model download or match footage."""
 
 import csv
 import json
@@ -21,6 +21,7 @@ from filelock import Timeout
 from src import web, web_analysis as pipeline
 
 HEADERS = {"X-PitchInsight": "1", "Content-Type": "application/octet-stream"}
+WRITE = {"X-PitchInsight": "1"}
 
 
 def fake_detection(source, output, csv_output, **options):
@@ -85,6 +86,11 @@ class WebTests(unittest.TestCase):
             with TestClient(web.create_app(self.root / "other")) as client:
                 self.assertFalse(client.get("/api/jobs").json()[0]["video"])
                 self.assertEqual(client.get("/api/jobs/sample/video.mp4").status_code, 404)
+                self.assertEqual(client.get("/api/jobs/sample/timeline.json").status_code, 404)
+                res = client.put(
+                    "/api/jobs/sample/review.json", headers=WRITE, json={"revision": 0, "moments": []}
+                )
+                self.assertEqual(res.status_code, 409)
                 data = client.get("/api/jobs/sample/report.json").json()
                 self.assertEqual(sum(data["ball"].values()), 357)
                 self.assertEqual([sum(n for _, _, n in team) for team in data["heat"]], [1031, 1666])
@@ -153,6 +159,17 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(report["space"], "image")
                 self.assertEqual(report["ball"], {"detected": 1, "predicted": 1, "missing": 10})
                 self.assertEqual(report["heat"], [[], [[0, 1, 1]]])
+                timeline = self.client.get(path + "/timeline.json").json()
+                self.assertEqual(len(timeline), 12)
+                self.assertEqual(
+                    timeline[0],
+                    [
+                        ["team_b", round(8.5 / 320, 5), round(20 / 192, 5), "1"],
+                        ["detected", round(5 / 320, 5), round(5 / 192, 5), ""],
+                    ],
+                )
+                self.assertEqual(timeline[1], [["predicted", round(6 / 320, 5), round(5 / 192, 5), ""]])
+                self.assertEqual(timeline[2:], [[]] * 10)
                 self.assertEqual(self.client.get(path + "/job.json").status_code, 404)
                 self.assertEqual(self.client.get(path + "/source").status_code, 404)
                 video = self.client.get(path + "/video.mp4", headers={"Range": "bytes=0-15"})
@@ -164,6 +181,89 @@ class WebTests(unittest.TestCase):
                     self.assertIn(job, resumed.get("/api/jobs").json())
                 self.assertEqual(self.client.delete(path, headers=HEADERS).status_code, 204)
                 self.assertEqual(self.client.get(path + "/report.json").status_code, 404)
+
+    def test_sample_board_requires_matching_positions_and_omits_invalid_points(self):
+        csv_path = self.root / "positions.csv"
+        csv_path.write_text(
+            "frame,track_id,role,ball_state,pitch_x,pitch_y,homography_valid\n"
+            "0,17,team_a,,93,30,true\n"
+            "0,18,team_b,,,,false\n"
+            "2,,ball,predicted,97.4,38.1,true\n"
+        )
+        self.app.state.library.jobs["sample"]["video"] = True
+        url = "/api/jobs/sample/timeline.json"
+        with patch.object(web, "SAMPLE_POSITIONS", csv_path):
+            self.assertEqual(self.client.get(url).status_code, 404)
+            with patch.object(web, "POSITIONS_HASH", web.file_hash(csv_path)):
+                frames = self.client.get(url).json()
+        self.assertEqual(len(frames), 357)
+        self.assertEqual(frames[:3], [[["team_a", 93, 30, "17"]], [], [["predicted", 97.4, 38.1, ""]]])
+
+    def test_notes_survive_restart_and_are_removed_with_their_own_job(self):
+        with patch.object(pipeline.detect, "detect_video", side_effect=fake_detection):
+            key = self.upload(movie(self.root, "mp4")).json()["id"]
+            self.assertEqual(self.wait(key)["status"], "complete")
+        path = "/api/jobs/" + key
+        url = path + "/review.json"
+        self.assertEqual(
+            self.client.get(url).json(),
+            {
+                "revision": 0,
+                "moments": [],
+                "space": "image",
+                "frames": 12,
+                "fps": 30,
+                "clip": "clip.mp4",
+            },
+        )
+        arrow = dict(tool="arrow", x1=0, y1=0.1, x2=0.75, y2=1)
+        first = dict(
+            frame=0, kind="defense", text="谁负责补位？", drawings=[arrow, dict(arrow, tool="ring")]
+        )
+        last = dict(frame=11, kind="general", text="", drawings=[])
+        payload = dict(revision=0, moments=[last, first])
+        self.assertEqual(self.client.put(url, json=payload).status_code, 403)
+        saved = self.client.put(url, headers=WRITE, json=payload)
+        self.assertEqual(saved.json(), dict(revision=1, moments=[first, last]))
+        stale = self.client.put(url, headers=WRITE, json=dict(revision=0, moments=[]))
+        self.assertEqual((stale.status_code, stale.json()["detail"]), (409, "conflict"))
+        self.assertEqual(self.client.get("/api/jobs/sample/review.json").json()["moments"], [])
+        replica = self.root / "resumed"
+        shutil.copytree(self.jobs, replica)
+        with TestClient(web.create_app(replica)) as resumed:
+            self.assertEqual(resumed.get(url).json()["moments"], [first, last])
+            edit = dict(first, text="Cover near post")
+            revised = resumed.put(url, headers=WRITE, json=dict(revision=1, moments=[edit]))
+            self.assertEqual(revised.json(), dict(revision=2, moments=[edit]))
+        self.assertEqual(self.client.delete(path, headers=HEADERS).status_code, 204)
+        self.assertFalse((self.jobs / key / "review.json").exists())
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.put(url, headers=WRITE, json=payload).status_code, 404)
+        self.assertEqual(self.client.get(path + "/timeline.json").status_code, 404)
+
+    def test_invalid_notes_never_advance_the_revision(self):
+        self.app.state.library.jobs["sample"]["video"] = True
+        url = "/api/jobs/sample/review.json"
+        ring = dict(tool="ring", x1=0, x2=1, y1=0.2, y2=0.7)
+        mark = dict(frame=0, kind="attack", text="", drawings=[ring])
+        bad_lists = [
+            [mark, mark],
+            [dict(mark, frame=-1)],
+            [dict(mark, frame=357)],
+            [dict(mark, frame="2")],
+            [dict(mark, text="x" * 601)],
+            [dict(mark, kind="other")],
+            [dict(mark, drawings=[dict(ring, x1=-0.1)])],
+            [dict(mark, drawings=[dict(ring, tool="unknown")])],
+            [dict(mark, drawings=[ring] * 17)],
+            [dict(mark, frame=i) for i in range(251)],
+        ]
+        for index, moments in enumerate(bad_lists):
+            with self.subTest(index=index):
+                res = self.client.put(url, headers=WRITE, json=dict(revision=0, moments=moments))
+                self.assertEqual(res.status_code, 422)
+        self.assertEqual(self.client.get(url).json()["revision"], 0)
+        self.assertFalse((self.jobs / "sample" / "review.json").exists())
 
     def test_calibration_requires_both_fingerprints(self):
         with patch.object(

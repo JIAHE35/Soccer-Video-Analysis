@@ -42,6 +42,7 @@ function Workspace() {
   const t = useText();
   const { jobs, offline, refresh } = useJobs();
   const [route, setRoute] = useState(location.hash.slice(1));
+  const [editing, setEditing] = useState(false);
   const [file, setFile] = useState<File>();
   const [upload, setUpload] = useState<number>();
   const [focus, setFocus] = useState<string>();
@@ -52,12 +53,19 @@ function Workspace() {
   const current = jobs?.find((j) => j.id === focus);
   useEffect(() => {
     const change = () => {
+      if (
+        editing &&
+        !window.confirm(t("Leave and discard this unsaved marker?", "离开并放弃尚未保存的标记？"))
+      ) {
+        history.replaceState(null, "", "#" + route);
+        return;
+      }
       setRoute(location.hash.slice(1));
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, []);
+  }, [editing, route, t]);
   useEffect(() => {
     if (current && !active(current)) {
       setFocus(undefined);
@@ -111,7 +119,7 @@ function Workspace() {
       )}
       {route ? (
         selected?.status === "complete" ? (
-          <Report key={selected.id} job={selected} />
+          <Report key={selected.id} job={selected} onEditing={setEditing} />
         ) : (
           jobs && (
             <a className="back" href="#">
@@ -148,8 +156,8 @@ function Workspace() {
           </p>
           <p className="note">
             {t(
-              "The local replay and all result files will be removed permanently.",
-              "本地回放和全部分析文件将永久删除。",
+              "The replay, coach’s notes, drawings and analysis files will be removed permanently.",
+              "本地回放、教练批注、绘图和全部分析文件将永久删除。",
             )}
           </p>
           <div className="actions">

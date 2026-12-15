@@ -1,4 +1,4 @@
-"""Local-only V0.8 API. Start one Uvicorn process with python -m src.web."""
+"""Local-only V0.9 API. Start one Uvicorn process with python -m src.web."""
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -11,13 +11,14 @@ import time
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from filelock import FileLock
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import web_analysis as pipeline
 from .map_pitch import file_hash
+from .review import Review, read_review, save_review, timeline
 from .team_classifier import SUPPORTED_KIT_COLORS
 
 ROOT = pipeline.ROOT
@@ -34,6 +35,8 @@ ALLOWED_FILES = {
 }
 SAMPLE = ROOT / "config/v07_sample.json"
 SAMPLE_MOVIE = ROOT / "outputs/v07_local_trajectories.mp4"
+SAMPLE_POSITIONS = ROOT / "outputs/v06_pitch_mapping.csv"
+POSITIONS_HASH = "995e54fd82b551d2c91621d5d29b6c5b0e1f12634411adebf54810112add307e"
 SAMPLE_HASH = "c65eef0d8c4461764dfd962b9f01b74e6929610ba7df208050b1559cc6846230"
 LOG = logging.getLogger("uvicorn.error")
 
@@ -87,6 +90,12 @@ class Library:
                 id=key, name=name, created=time.time(), status="uploading", progress=0
             )
             return key
+
+    def completed(self, key: str) -> dict:
+        job = self.jobs.get(key)
+        if not job or job["status"] != "complete":
+            raise HTTPException(404, "missing")
+        return job
 
     def discard(self, key):
         with self.lock:
@@ -225,6 +234,50 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
                 return Response(status_code=202)
         lib.discard(key)
         return Response(status_code=204)
+
+    @app.get("/api/jobs/{key}/timeline.json")
+    def positions(key: str):
+        lib = app.state.library
+        with lib.lock:
+            job = lib.completed(key)
+        if key == "sample":
+            if (
+                not job["video"]
+                or not SAMPLE_POSITIONS.is_file()
+                or file_hash(SAMPLE_POSITIONS) != POSITIONS_HASH
+            ):
+                raise HTTPException(404, "missing")
+            path, metadata = SAMPLE_POSITIONS, SAMPLE
+        else:
+            path = root / key / ("positions.csv" if job["space"] == "pitch" else "detections.csv")
+            metadata = root / key / "report.json"
+        try:
+            return JSONResponse(timeline(path, json.loads(metadata.read_text(encoding="utf-8"))))
+        except FileNotFoundError as exc:
+            raise HTTPException(404, "missing") from exc
+
+    @app.get("/api/jobs/{key}/review.json")
+    def review(key: str):
+        lib = app.state.library
+        with lib.lock:
+            job = lib.completed(key)
+            notes = read_review(root / key / "review.json")
+        return {
+            **notes.model_dump(),
+            "clip": job["name"],
+            "fps": job["fps"],
+            "frames": job["frames"],
+            "space": job["space"],
+        }
+
+    @app.put("/api/jobs/{key}/review.json")
+    def update_review(key: str, draft: Review):
+        lib = app.state.library
+        with lib.lock:
+            job = lib.completed(key)
+            if not job["video"]:
+                raise HTTPException(409, "no_video")
+            return save_review(root / key / "review.json", draft, job["frames"])
 
     @app.get("/api/jobs/{key}/{filename}")
     def artifact(key: str, filename: str):

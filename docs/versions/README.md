@@ -14,6 +14,7 @@ the previous README.
 | [V0.6](v0.6.md) | Implemented, local experiment | Manual keyframe homography for a restricted penalty-area clip | V0.6 implementation commit |
 | [V0.7](v0.7.md) | Implemented, local experiment | Local track fragments, team position heatmaps, and data-quality statistics | V0.7 implementation commit |
 | [V0.8](v0.8.md) | Implemented, local web app | Upload a clip, run YOLO, review results and export data | V0.8 implementation commit |
+| [V0.9](v0.9.md) | Implemented, local web app | Synchronized video and board, timeline markers and coach annotations | `codex/v0.9-review` |
 
 ## Development path
 
@@ -33,6 +34,8 @@ V0.6  Map a selected continuous shot to a restricted 2D pitch region
 V0.7  Visualize local fragments and position distributions; report data quality
   |
 V0.8  Review uploads and inspect calibrated or camera-frame heatmaps in a browser
+  |
+V0.9  Pause at key moments and discuss runs and space with annotated freeze frames
   |
 Future  Validate geometry and improve identity continuity before metric analytics
 ```

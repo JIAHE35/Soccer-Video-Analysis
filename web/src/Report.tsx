@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
 import { fileURL, request, sample, type Job, type ReportData } from "./model";
 import { colors, kitName, Meta, Modal, title, useText } from "./common";
+import { CoachReview } from "./CoachReview";
 
 function Ball({ data }: { data: ReportData }) {
   const t = useText();
@@ -135,7 +136,11 @@ function Heatmaps({ data }: { data: ReportData }) {
 function Exports({ job, close }: { job: Job; close: () => void }) {
   const t = useText();
   const files = [[t("Report", "分析报告"), "report.json"]];
-  if (job.video) files.push([t("Annotated replay", "标注回放"), "video.mp4"]);
+  if (job.video)
+    files.push(
+      [t("Coach's notes & drawings", "教练批注和绘图"), "review.json"],
+      [t("Annotated replay", "标注回放"), "video.mp4"],
+    );
   if (job.id !== sample) {
     files.push([t("Detections", "逐帧检测"), "detections.csv"]);
     if (job.space === "pitch")
@@ -158,7 +163,7 @@ function Exports({ job, close }: { job: Job; close: () => void }) {
   );
 }
 
-export function Report({ job }: { job: Job }) {
+export function Report({ job, onEditing }: { job: Job; onEditing: (editing: boolean) => void }) {
   const t = useText();
   const [data, setData] = useState<ReportData>();
   const [error, setError] = useState(false),
@@ -202,7 +207,7 @@ export function Report({ job }: { job: Job }) {
           {job.video && (
             <div className="tabs">
               <button aria-pressed={!maps} onClick={() => setMaps(false)}>
-                {t("Overview", "概览")}
+                {t("Coach review", "战术复盘")}
               </button>
               <button
                 aria-pressed={maps}
@@ -218,14 +223,7 @@ export function Report({ job }: { job: Job }) {
           {maps && <Heatmaps data={data} />}
           <div hidden={maps}>
             {job.video ? (
-              <video
-                ref={player}
-                playsInline
-                preload="metadata"
-                controls
-                src={fileURL(job.id, "video.mp4")}
-                aria-label={t("Annotated replay", "标注回放")}
-              />
+              <CoachReview job={job} data={data} player={player} visible={!maps} onEditing={onEditing} />
             ) : (
               <div className="archive">
                 <Heatmaps data={data} />

@@ -1,4 +1,4 @@
-"""V0.8 video jobs. Work only in a fresh, server-owned job directory."""
+"""V0.9 video jobs. Work only in a fresh, server-owned job directory."""
 
 from collections import Counter
 import csv
@@ -162,7 +162,7 @@ def summarize(csv_path: Path, size: tuple[int, int, int]) -> dict:
                 cells[team][min(31, max(0, int(x * 32))), min(17, max(0, int(y * 18)))] += 1
 
     return {
-        "version": "0.8",
+        "version": "0.9",
         "frames": frames,
         "fps": FPS,
         "width": width,
