@@ -60,9 +60,9 @@ class DetectionLabelTests(unittest.TestCase):
         with patch("sys.argv", ["detect.py"]):
             args = parse_args()
 
-        self.assertEqual(args.source, "data/soccervideo_cfr.mp4")
-        self.assertEqual(args.output, "outputs/v05_ball_tracking.mp4")
-        self.assertEqual(args.csv_output, "outputs/v05_detections.csv")
+        self.assertEqual(args.source, "data/bundesliga_penalty.mp4")
+        self.assertEqual(args.output, "outputs/bundesliga/v05_ball_tracking.mp4")
+        self.assertEqual(args.csv_output, "outputs/bundesliga/v05_detections.csv")
         self.assertEqual(args.player_conf, 0.5)
         self.assertEqual(args.ball_conf, 0.18)
         self.assertEqual(args.ball_confirm_hits, 2)

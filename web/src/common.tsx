@@ -20,7 +20,11 @@ export function kitName(t: Translate, key: Kit) {
   }[key];
 }
 export const title = (job: Job, t: Translate) =>
-  job.id === sample ? t("Penalty area review", "禁区站位复盘") : job.name;
+  job.id === sample
+    ? t("Bundesliga · Right-wing cutback", "德甲 · 右路倒三角回传")
+    : job.id === "archive"
+      ? t("Original penalty area review", "原版禁区复盘")
+      : job.name;
 export function describe(t: Translate, key?: string) {
   const messages: Record<string, string> = {
     uploading: t("Uploading video", "正在上传视频"),

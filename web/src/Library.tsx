@@ -198,7 +198,9 @@ export function Library({
 }) {
   const t = useText();
   const [filter, setFilter] = useState(0);
-  const shown = jobs.filter((j) => !filter || (filter === 2) === (j.id === sample));
+  const shown = jobs
+    .filter((j) => j.id !== "archive" && (!filter || (filter === 2) === (j.id === sample)))
+    .sort((a, b) => Number(b.id === sample) - Number(a.id === sample));
   return (
     <section className="library">
       <div className="line">
@@ -217,9 +219,9 @@ export function Library({
         return (
           <article key={j.id} className="row">
             <button className="row-main" onClick={() => open(j)}>
-              {demo ? (
+              {demo && !j.poster ? (
                 <PitchThumb />
-              ) : j.video ? (
+              ) : j.video || j.poster ? (
                 <img className="thumb" alt="" src={fileURL(j.id, "poster.jpg")} />
               ) : (
                 <span className="thumb">{failed ? <CircleAlert /> : <Film />}</span>

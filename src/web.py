@@ -33,12 +33,41 @@ ALLOWED_FILES = {
     "v07_team_heatmaps.png",
     "v07_summary.json",
 }
-SAMPLE = ROOT / "config/v07_sample.json"
-SAMPLE_MOVIE = ROOT / "outputs/v07_local_trajectories.mp4"
-SAMPLE_POSITIONS = ROOT / "outputs/v06_pitch_mapping.csv"
-POSITIONS_HASH = "995e54fd82b551d2c91621d5d29b6c5b0e1f12634411adebf54810112add307e"
-SAMPLE_HASH = "c65eef0d8c4461764dfd962b9f01b74e6929610ba7df208050b1559cc6846230"
+BENCHMARK = ROOT / "outputs/input_comparison"
+SAMPLE_DIR = BENCHMARK / "replacement/v09"
+ARCHIVE = ROOT / "outputs"
+# The prior sample's annotations stay with its original footage, including on upgrade.
+NOTE_FOLDERS = {"sample": "bundesliga_0bfacc_7", "archive": "sample"}
 LOG = logging.getLogger("uvicorn.error")
+
+
+def examples():
+    report = ROOT / "config/bundesliga_sample.json"
+    hashes = json.loads(report.read_text())["sha256"]
+    return {
+        "sample": (
+            "Bundesliga · Right-wing cutback",
+            report,
+            {
+                key: (SAMPLE_DIR / key, hashes[key])
+                for key in ("video.mp4", "positions.csv", "poster.jpg")
+            },
+        ),
+        "archive": (
+            "Penalty area review",
+            ROOT / "config/v07_sample.json",
+            {
+                "video.mp4": (
+                    ARCHIVE / "v07_local_trajectories.mp4",
+                    "c65eef0d8c4461764dfd962b9f01b74e6929610ba7df208050b1559cc6846230",
+                ),
+                "positions.csv": (
+                    ARCHIVE / "v06_pitch_mapping.csv",
+                    "995e54fd82b551d2c91621d5d29b6c5b0e1f12634411adebf54810112add307e",
+                ),
+            },
+        ),
+    }
 
 
 class Library:
@@ -62,19 +91,23 @@ class Library:
                 self.jobs[folder.name] = json.loads(manifest.read_text(encoding="utf-8"))
             elif (folder / ".pending").exists():
                 shutil.rmtree(folder)  # Interrupted upload or inference from a previous run.
-        info = json.loads(SAMPLE.read_text())
-        media = SAMPLE_MOVIE.is_file() and file_hash(SAMPLE_MOVIE) == SAMPLE_HASH
-        self.jobs["sample"] = dict(
-            id="sample",
-            name="Penalty area review",
-            status="complete",
-            created=0,
-            progress=100,
-            frames=info["frames"],
-            fps=info["fps"],
-            video=media,
-            space="pitch",
-        )
+        self.examples = {}
+        for key, (name, report, artifacts) in examples().items():
+            info = json.loads(report.read_text())
+            files = {n: p for n, (p, sha) in artifacts.items() if p.is_file() and file_hash(p) == sha}
+            self.examples[key] = {"report.json": report, **files}
+            self.jobs[key] = dict(
+                id=key,
+                name=name,
+                status="complete",
+                created=0,
+                progress=100,
+                frames=info["frames"],
+                fps=info["fps"],
+                space=info["space"],
+                video="video.mp4" in files,
+                poster="poster.jpg" in files,
+            )
 
     def reserve(self, name: str) -> str:
         with self.lock:
@@ -192,6 +225,19 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
         with lib.lock:
             return sorted([j.copy() for j in lib.jobs.values()], key=lambda j: -j["created"])
 
+    @app.get("/api/comparison")
+    def comparison():
+        result = json.loads((ROOT / "config/input_comparison.json").read_text())
+        result["available"] = [v for v in range(1, 10) if (BENCHMARK / f"pairs/v0{v}.mp4").is_file()]
+        return result
+
+    @app.get("/api/comparison/{version}.mp4")
+    def pair(version: int):
+        path = BENCHMARK / f"pairs/v0{version}.mp4"
+        if version not in range(1, 10) or not path.is_file():
+            raise HTTPException(404, "missing")
+        return FileResponse(path, media_type="video/mp4")
+
     @app.post("/api/jobs", status_code=202)
     async def upload(request: Request, name: str, a: str = "red", b: str = "white"):
         lib = app.state.library
@@ -226,7 +272,7 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
     def remove(key: str):
         lib = app.state.library
         with lib.lock:
-            if key not in lib.jobs or key == "sample":
+            if key not in lib.jobs or key in lib.examples:
                 raise HTTPException(404, "missing")
             if key == lib.active:
                 lib.cancel.set()
@@ -240,14 +286,11 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
         lib = app.state.library
         with lib.lock:
             job = lib.completed(key)
-        if key == "sample":
-            if (
-                not job["video"]
-                or not SAMPLE_POSITIONS.is_file()
-                or file_hash(SAMPLE_POSITIONS) != POSITIONS_HASH
-            ):
+        if key in lib.examples:
+            files = lib.examples[key]
+            if not job["video"] or "positions.csv" not in files:
                 raise HTTPException(404, "missing")
-            path, metadata = SAMPLE_POSITIONS, SAMPLE
+            path, metadata = files["positions.csv"], files["report.json"]
         else:
             path = root / key / ("positions.csv" if job["space"] == "pitch" else "detections.csv")
             metadata = root / key / "report.json"
@@ -261,7 +304,7 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
         lib = app.state.library
         with lib.lock:
             job = lib.completed(key)
-            notes = read_review(root / key / "review.json")
+            notes = read_review(root / NOTE_FOLDERS.get(key, key) / "review.json")
         return {
             **notes.model_dump(),
             "clip": job["name"],
@@ -277,7 +320,7 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
             job = lib.completed(key)
             if not job["video"]:
                 raise HTTPException(409, "no_video")
-            return save_review(root / key / "review.json", draft, job["frames"])
+            return save_review(root / NOTE_FOLDERS.get(key, key) / "review.json", draft, job["frames"])
 
     @app.get("/api/jobs/{key}/{filename}")
     def artifact(key: str, filename: str):
@@ -286,13 +329,16 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
             job = lib.jobs.get(key)
             if not job or job["status"] != "complete" or filename not in ALLOWED_FILES:
                 raise HTTPException(404, "missing")
-        if key == "sample":
-            if filename == "report.json":
-                return FileResponse(SAMPLE, media_type="application/json")
-            if filename == "video.mp4" and job["video"]:
-                return FileResponse(SAMPLE_MOVIE, media_type="video/mp4")
-            raise HTTPException(404, "missing")
-        path = root / key / filename
+        if key in lib.examples:
+            if filename not in lib.examples[key]:
+                raise HTTPException(404, "missing")
+            path = lib.examples[key][filename]
+            if filename == "report.json" and "positions.csv" in lib.examples[key]:
+                data = json.loads(path.read_text())
+                data["outside_ball"] = pipeline.outside_ball(lib.examples[key]["positions.csv"])
+                return JSONResponse(data)
+        else:
+            path = root / key / filename
         if not path.is_file():
             raise HTTPException(404, "missing")
         return FileResponse(path)

@@ -33,6 +33,17 @@ def detection(frame=100, role="team_a", state=""):
 
 
 class HomographyTests(unittest.TestCase):
+    def test_new_calibration_rejects_unmatched_clip_before_mapping(self):
+        config = ROOT / "config/bundesliga_penalty.json"
+        calibration = PitchCalibration.load(config)
+        self.assertEqual((calibration.frame_count, calibration.fps), (357, 30))
+        self.assertEqual((len(calibration.frames), calibration.frames[0], calibration.frames[-1]), (37, 0, 356))
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "other.mp4"
+            source.write_bytes(b"unmatched clip")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                run(source, Path(folder) / "missing.csv", config, Path(folder) / "result.mp4")
+
     def test_known_perspective_mapping(self):
         image = np.array([[0, 0], [100, 0], [95, 80], [5, 80]], float)
         pitch = np.array([[0, 0], [16, 0], [16, 40], [0, 40]], float)

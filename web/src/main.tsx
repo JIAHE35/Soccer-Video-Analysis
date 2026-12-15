@@ -7,6 +7,7 @@ import { describe, Lang, Modal, title, useText } from "./common";
 import { active, request, sendClip, type Job, type Kit } from "./model";
 import { Library, Progress, Setup, UploadBox } from "./Library";
 import { Report } from "./Report";
+import { Comparison } from "./Comparison";
 
 function useJobs() {
   const [jobs, setJobs] = useState<Job[]>();
@@ -117,7 +118,9 @@ function Workspace() {
           </button>
         </div>
       )}
-      {route ? (
+      {route === "comparison" ? (
+        <Comparison />
+      ) : route ? (
         selected?.status === "complete" ? (
           <Report key={selected.id} job={selected} onEditing={setEditing} />
         ) : (

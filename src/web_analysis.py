@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CALIBRATION = ROOT / "config/v06_pitch_calibration.json"
 CLIP_HASH = "81094b249c550c15fdc8e017fab4870cb04932d3706eeddfbf951dff585a6c38"
 CONFIG_HASH = "995f5fb76dad7436569f5bbed7d9910a71ae3b4d15153e3bee87c249eb80436b"
+NEW_CALIBRATION = ROOT / "config/bundesliga_penalty.json"
+NEW_CLIP_HASH = "95ac4355cc42d699725393fdab813b31736e184251c870d70f8c26ac35d5b982"
+NEW_CONFIG_HASH = "8ef1b4d7c09efcc324ade7ae76a495a593b99cd0e83e00c164487a0fb98d0371"
 MAX_SECONDS = 180
 FPS = 30
 MAX_FRAMES = MAX_SECONDS * FPS
@@ -119,17 +122,30 @@ def video_shape(path: Path) -> tuple[int, int, int]:
         capture.release()
 
 
-def is_calibrated(source: Path) -> bool:
-    return (
-        map_pitch.file_hash(source) == CLIP_HASH
-        and CALIBRATION.is_file()
-        and map_pitch.file_hash(CALIBRATION) == CONFIG_HASH
-    )
+def calibration_for(source: Path) -> Path | None:
+    digest = map_pitch.file_hash(source)
+    for clip, config, expected in (
+        (NEW_CLIP_HASH, NEW_CALIBRATION, NEW_CONFIG_HASH),
+        (CLIP_HASH, CALIBRATION, CONFIG_HASH),
+    ):
+        if digest == clip and config.is_file() and map_pitch.file_hash(config) == expected:
+            return config
+    return None
 
 
-def project_heat(csv_path: Path) -> list:
+def outside_ball(csv_path: Path) -> dict[str, str]:
+    """Keep measured and estimated balls distinct even when outside the pitch diagram."""
+    with csv_path.open(newline="", encoding="utf-8") as stream:
+        return {
+            row["frame"]: row["ball_state"]
+            for row in csv.DictReader(stream)
+            if row["role"] == "ball" and row["mapping_reason"] == "outside_local_region"
+        }
+
+
+def project_heat(csv_path: Path, config: Path) -> list:
     """Re-use V0.7 exclusion, binning and duration rules, including empty frames."""
-    calibration = PitchCalibration.load(CALIBRATION)
+    calibration = PitchCalibration.load(config)
     groups = analytics.read_mapping(csv_path, calibration)
     local = analytics.LocalAnalytics(calibration.fps, calibration.frame_count, calibration.roi)
     for frame in range(calibration.frame_count):
@@ -183,11 +199,11 @@ def run(folder: Path, team_a: str, team_b: str, progress: Progress) -> dict:
     source = folder / "source"
     progress("preparing", 2)
     probe(source)
-    calibrated = is_calibrated(source)
+    config = calibration_for(source)
     with tempfile.TemporaryDirectory(dir=folder) as scratch:
         work = Path(scratch)
         clip = work / "clip.mp4"
-        if calibrated:
+        if config:
             source.replace(clip)
         else:
             transcode(source, clip, normalize=True)
@@ -206,7 +222,7 @@ def run(folder: Path, team_a: str, team_b: str, progress: Progress) -> dict:
 
         raw = work / "marked.mp4"
         detections = folder / "detections.csv"
-        keeper = "blue" if calibrated and (team_a, team_b) == ("red", "white") else None
+        keeper = "blue" if config and (team_a, team_b) == ("red", "white") else None
         detect.detect_video(
             clip,
             raw,
@@ -222,14 +238,15 @@ def run(folder: Path, team_a: str, team_b: str, progress: Progress) -> dict:
         result = summarize(detections, size)
         result["kits"] = [team_a, team_b]
         result["goalkeeper_b"] = keeper
-        if calibrated:
+        if config:
             progress("mapping", 91)
-            map_pitch.run(clip, detections, CALIBRATION, work / "mapping.mp4", offset=0)
+            map_pitch.run(clip, detections, config, work / "mapping.mp4", offset=0)
             progress("heatmaps", 95)
-            local = analytics.run(clip, work / "mapping.csv", CALIBRATION, folder)
+            local = analytics.run(clip, work / "mapping.csv", config, folder)
             result.update(
                 space="pitch",
-                heat=project_heat(work / "mapping.csv"),
+                heat=project_heat(work / "mapping.csv", config),
+                outside_ball=outside_ball(work / "mapping.csv"),
                 ball=local["ball_frames"],
                 teams=local["teams"],
             )

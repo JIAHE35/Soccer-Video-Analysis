@@ -82,7 +82,7 @@ class WebTests(unittest.TestCase):
         self.fail("The analysis did not reach a terminal state")
 
     def test_sample_public_data_only(self):
-        with patch.object(web, "SAMPLE_MOVIE", self.root / "no-match.mp4"):
+        with patch.object(web, "SAMPLE_DIR", self.root / "no-match"):
             with TestClient(web.create_app(self.root / "other")) as client:
                 self.assertFalse(client.get("/api/jobs").json()[0]["video"])
                 self.assertEqual(client.get("/api/jobs/sample/video.mp4").status_code, 404)
@@ -93,7 +93,11 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(res.status_code, 409)
                 data = client.get("/api/jobs/sample/report.json").json()
                 self.assertEqual(sum(data["ball"].values()), 357)
-                self.assertEqual([sum(n for _, _, n in team) for team in data["heat"]], [1031, 1666])
+                self.assertEqual([sum(n for _, _, n in team) for team in data["heat"]], [421, 1136])
+                self.assertEqual(data["ball"], {"detected": 44, "predicted": 25, "missing": 288})
+                archive = client.get("/api/jobs/archive/report.json").json()
+                self.assertEqual([sum(n for _, _, n in team) for team in archive["heat"]], [1031, 1666])
+                self.assertEqual(client.delete("/api/jobs/archive", headers=HEADERS).status_code, 404)
                 self.assertEqual(client.delete("/api/jobs/sample", headers=HEADERS).status_code, 404)
 
     def test_reject_invalid_uploads_before_inference(self):
@@ -190,12 +194,19 @@ class WebTests(unittest.TestCase):
             "0,18,team_b,,,,false\n"
             "2,,ball,predicted,97.4,38.1,true\n"
         )
-        self.app.state.library.jobs["sample"]["video"] = True
         url = "/api/jobs/sample/timeline.json"
-        with patch.object(web, "SAMPLE_POSITIONS", csv_path):
-            self.assertEqual(self.client.get(url).status_code, 404)
-            with patch.object(web, "POSITIONS_HASH", web.file_hash(csv_path)):
-                frames = self.client.get(url).json()
+        examples = web.examples()
+        files = examples["sample"][2]
+        files["positions.csv"] = (csv_path, "wrong-hash")
+        movie_path = self.root / "fake.mp4"
+        movie_path.write_bytes(b"movie")
+        files["video.mp4"] = (movie_path, web.file_hash(movie_path))
+        with patch.object(web, "examples", return_value=examples):
+            with TestClient(web.create_app(self.root / "missing")) as client:
+                self.assertEqual(client.get(url).status_code, 404)
+            files["positions.csv"] = (csv_path, web.file_hash(csv_path))
+            with TestClient(web.create_app(self.root / "matching")) as client:
+                frames = client.get(url).json()
         self.assertEqual(len(frames), 357)
         self.assertEqual(frames[:3], [[["team_a", 93, 30, "17"]], [], [["predicted", 97.4, 38.1, ""]]])
 
@@ -263,7 +274,43 @@ class WebTests(unittest.TestCase):
                 res = self.client.put(url, headers=WRITE, json=dict(revision=0, moments=moments))
                 self.assertEqual(res.status_code, 422)
         self.assertEqual(self.client.get(url).json()["revision"], 0)
-        self.assertFalse((self.jobs / "sample" / "review.json").exists())
+        self.assertFalse((self.jobs / web.NOTE_FOLDERS["sample"] / "review.json").exists())
+
+    def test_replacing_sample_preserves_old_notes_and_keeps_new_ones_separate(self):
+        previous = self.jobs / "sample"
+        previous.mkdir()
+        (previous / "review.json").write_text(json.dumps(dict(revision=7, moments=[])))
+        url = "/api/jobs/sample/review.json"
+        self.app.state.library.jobs["sample"]["video"] = True
+        self.assertEqual(self.client.get(url).json()["revision"], 0)
+        mark = dict(frame=10, kind="attack", text="Cutback", drawings=[])
+        self.assertEqual(
+            self.client.put(url, headers=WRITE, json=dict(revision=0, moments=[mark])).status_code, 200
+        )
+        self.assertEqual(self.client.get(url).json()["moments"], [mark])
+        archived = self.client.get("/api/jobs/archive/review.json").json()
+        self.assertEqual((archived["revision"], archived["moments"]), (7, []))
+
+    def test_comparison_frames_and_optional_local_media(self):
+        with patch.object(web, "BENCHMARK", self.root):
+            data = self.client.get("/api/comparison").json()
+            self.assertEqual(data["available"], [])
+            for key in ("original", "replacement"):
+                self.assertEqual(len(data[key]), 9)
+                for row in data[key]:
+                    self.assertEqual(row["detected"] + row["predicted"] + row["missing"], 357)
+            self.assertEqual(self.client.get("/api/comparison/5.mp4").status_code, 404)
+            (self.root / "pairs").mkdir()
+            (self.root / "pairs/v05.mp4").write_bytes(b"sample")
+            self.assertEqual(self.client.get("/api/comparison/5.mp4").content, b"sample")
+            self.assertEqual(self.client.get("/api/comparison/10.mp4").status_code, 404)
+
+    def test_outside_ball_is_labelled_without_inventing_positions(self):
+        path = self.root / "positions.csv"
+        path.write_text(
+            "frame,role,ball_state,mapping_reason\n0,ball,detected,outside_local_region\n1,ball,predicted,outside_local_region\n2,ball,detected,inside_local_region\n3,team_a,,outside_local_region\n"
+        )
+        self.assertEqual(pipeline.outside_ball(path), {"0": "detected", "1": "predicted"})
 
     def test_calibration_requires_both_fingerprints(self):
         with patch.object(
@@ -277,9 +324,22 @@ class WebTests(unittest.TestCase):
                 pipeline.CONFIG_HASH,
             ],
         ):
-            self.assertFalse(pipeline.is_calibrated(Path("test")))
-            self.assertFalse(pipeline.is_calibrated(Path("test")))
-            self.assertTrue(pipeline.is_calibrated(Path("test")))
+            self.assertIsNone(pipeline.calibration_for(Path("test")))
+            self.assertIsNone(pipeline.calibration_for(Path("test")))
+            self.assertEqual(pipeline.calibration_for(Path("test")), pipeline.CALIBRATION)
+        self.assertEqual(web.file_hash(pipeline.NEW_CALIBRATION), pipeline.NEW_CONFIG_HASH)
+        with patch.object(
+            pipeline.map_pitch,
+            "file_hash",
+            side_effect=[
+                pipeline.NEW_CLIP_HASH,
+                pipeline.CONFIG_HASH,
+                pipeline.NEW_CLIP_HASH,
+                pipeline.NEW_CONFIG_HASH,
+            ],
+        ):
+            self.assertIsNone(pipeline.calibration_for(Path("test")))
+            self.assertEqual(pipeline.calibration_for(Path("test")), pipeline.NEW_CALIBRATION)
 
     def test_invalid_duration_or_resolution(self):
         for key, value, reason in (("duration", "181", "duration"), ("height", 8000, "dimensions")):

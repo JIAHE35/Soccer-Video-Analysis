@@ -86,11 +86,12 @@ function Mark({ drawing, arrowId }: { drawing: Drawing; arrowId: string }) {
 type Props = {
   dots: Dot[];
   pitch: boolean;
+  outside?: "detected" | "predicted";
   drawings: Drawing[];
   editing: boolean;
   update: (marks: Drawing[]) => void;
 };
-export function Tactics({ dots, pitch, drawings, editing, update }: Props) {
+export function Tactics({ dots, pitch, outside, drawings, editing, update }: Props) {
   const t = useText();
   const [ids, setIds] = useState(false);
   const [tool, setTool] = useState<Tool>("arrow");
@@ -243,9 +244,13 @@ export function Tactics({ dots, pitch, drawings, editing, update }: Props) {
               ? ball[0] === "predicted"
                 ? t("Ball estimate", "足球预测")
                 : t("Ball", "足球")
-              : pitch
-                ? t("No mapped ball", "无有效足球投影")
-                : t("No ball", "无足球检测")}
+              : outside === "detected"
+                ? t("Ball detected outside box", "足球检出 · 禁区外")
+                : outside === "predicted"
+                  ? t("Ball estimate outside box", "足球预测 · 禁区外")
+                  : pitch
+                    ? t("No mapped ball", "无有效足球投影")
+                    : t("No ball", "无足球检测")}
           </span>
         </div>
       )}

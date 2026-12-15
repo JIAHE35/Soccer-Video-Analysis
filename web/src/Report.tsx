@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
-import { fileURL, request, sample, type Job, type ReportData } from "./model";
+import { fileURL, request, sample, isExample, type Job, type ReportData } from "./model";
 import { colors, kitName, Meta, Modal, title, useText } from "./common";
 import { CoachReview } from "./CoachReview";
 
@@ -141,7 +141,7 @@ function Exports({ job, close }: { job: Job; close: () => void }) {
       [t("Coach's notes & drawings", "教练批注和绘图"), "review.json"],
       [t("Annotated replay", "标注回放"), "video.mp4"],
     );
-  if (job.id !== sample) {
+  if (!isExample(job)) {
     files.push([t("Detections", "逐帧检测"), "detections.csv"]);
     if (job.space === "pitch")
       files.push(
@@ -204,13 +204,15 @@ export function Report({ job, onEditing }: { job: Job; onEditing: (editing: bool
       )}
       {data && (
         <article className="report">
-          {job.video && (
+          {(job.video || isExample(job)) && (
             <div className="tabs">
-              <button aria-pressed={!maps} onClick={() => setMaps(false)}>
-                {t("Coach review", "战术复盘")}
-              </button>
+              {job.video && (
+                <button aria-pressed={!maps} onClick={() => setMaps(false)}>
+                  {t("Coach review", "战术复盘")}
+                </button>
+              )}
               <button
-                aria-pressed={maps}
+                aria-pressed={maps || !job.video}
                 onClick={() => {
                   player.current?.pause();
                   setMaps(true);
@@ -218,6 +220,11 @@ export function Report({ job, onEditing }: { job: Job; onEditing: (editing: bool
               >
                 {t("Heatmaps", "热力图")}
               </button>
+              {isExample(job) && (
+                <a className="compare-link" href="#comparison">
+                  {t("Compare inputs", "新旧片对比")}
+                </a>
+              )}
             </div>
           )}
           {maps && <Heatmaps data={data} />}
@@ -230,6 +237,13 @@ export function Report({ job, onEditing }: { job: Job; onEditing: (editing: bool
               </div>
             )}
             {job.id === sample ? (
+              <p className="note">
+                {t(
+                  "The tracker misses the shot. All ball detections and estimates fall outside the penalty area, so the board shows people only.",
+                  "射门时足球漏检。这段视频中，检出和预测的球位置都在禁区外，因此战术板只显示人员站位。",
+                )}
+              </p>
+            ) : job.id === "archive" ? (
               <p className="note">
                 {t(
                   "V0.7 archive · Original match footage is excluded from the public repository.",

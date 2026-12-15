@@ -8,6 +8,10 @@ to walk players through the saved moments in sequence.
 
 [中文使用说明](docs/versions/v0.9.md#中文使用说明) · [Coach review](docs/versions/v0.9.md) · [How to read the results](docs/versions/v0.8.md#reading-a-report) · [Engineering history](docs/versions/README.md)
 
+**New demo** · Review a right-wing cutback, a shot and the keeper's response.
+[Compare V0.1–V0.9 on two clips](docs/input-comparison.md) to see where the
+ball tracker loses the play and how cropping changes the result.
+
 ![PitchInsight upload screen and analysis library](docs/images/pitchinsight-v08.png)
 
 <a id="run-v08-locally"></a>
@@ -26,9 +30,15 @@ npm run build --prefix web
 
 Start the server with `./Start-PitchInsight.command` or `.venv/bin/python -m src.web`.
 Open [PitchInsight](http://127.0.0.1:8000) and switch languages in the header.
-The [archived sample](http://127.0.0.1:8000/#sample) includes heatmaps and
-tracking statistics. The public repository excludes match footage and the
-frame-by-frame archive. Upload a clip to try interactive review on a fresh install.
+Open the [Bundesliga sample](http://127.0.0.1:8000/#sample), the
+[side-by-side comparison](http://127.0.0.1:8000/#comparison) or the
+[original V0.7 archive](http://127.0.0.1:8000/#archive). The original review
+keeps its existing markers. The new sample has separate notes and three
+hand-picked shortcuts at 3.7, 5.6 and 6.7 seconds.
+
+A fresh clone includes heatmaps and comparison counts. Match footage,
+per-frame data and personal notes stay local. Upload a clip to try interactive
+review or follow the [replay instructions](docs/input-comparison.md).
 
 For a new analysis choose a single continuous shot (MP4, MOV or WebM, up to
 250 MB and 3 minutes). The first run downloads YOLO11n unless `yolo11n.pt` already
@@ -49,10 +59,11 @@ keyboard shortcuts, the file format and sample requirements.
 
 ## What the maps mean
 
-Ordinary clips show where players appeared **in the camera frame**. The original
-calibrated clip also gets the V0.6 pitch projection, V0.7 trajectory replay and
-right-penalty-area maps. The app verifies both file fingerprints before applying
-that calibration. Heatmaps count observed person-seconds. Camera motion, lost
+Ordinary clips show where players appeared **in the camera frame**. Both the
+new and original 357-frame clips have their own calibration for the right penalty
+area. The app checks the exact clip and calibration fingerprints before projecting
+positions. An out-of-area ball can be detected on video and still have no dot
+on the board. Heatmaps count observed person-seconds. Camera motion, lost
 detections and changes of tracking ID limit interpretation.
 
 ![V0.7 archived positions in the V0.8 Chinese interface](docs/images/heatmaps-v08.png)
@@ -95,116 +106,60 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Run V0.7
+## Run the new example through V0.5–V0.7
 
-After generating the V0.6 files below, run:
+Prepare [the 357-frame Bundesliga crop](docs/input-comparison.md) first.
+The commands below use `data/bundesliga_penalty.mp4` and
+`config/bundesliga_penalty.json`. Run them in order from the project root.
 
 ```bash
+python src/detect.py
+python src/map_pitch.py
 python src/analytics.py
+python src/calibrate.py --review
 ```
 
-Outputs:
+The default output directory is `outputs/bundesliga/`. This keeps the original
+experiment in `outputs/` intact. V0.5 downloads `yolo11n.pt` on first use.
+The mapping and analytics stages protect existing results. Use separate
+paths when trying other clips or settings.
 
-- `outputs/v07_local_trajectories.mp4`: detections beside a synchronized 2D map
-  with up to two seconds of contiguous trajectory history.
-- `outputs/v07_team_heatmaps.png`: both teams' accepted position samples,
-  including assigned goalkeepers, using a shared color scale.
-- `outputs/v07_summary.json`: track-fragment durations, per-frame counts, ball
-  coverage, exclusions, input hashes, settings, and limitations.
+| Stage | Files under `outputs/bundesliga/` | What to check |
+| --- | --- | --- |
+| V0.5 | `v05_ball_tracking.mp4`, `v05_detections.csv` | Person boxes, temporary IDs and detected or predicted ball positions |
+| V0.6 | `v06_pitch_mapping.mp4`, `.csv`, `.json` | Projected points, validity, exclusions, source hashes and fit residuals |
+| V0.7 | `v07_local_trajectories.mp4`, `v07_team_heatmaps.png`, `v07_summary.json` | Local trajectories, position counts and coverage |
+| Calibration review | `v06_calibration_review.jpg` | Projected lines at keyframes and intermediate frames |
 
-The analysis reads `outputs/v06_pitch_mapping.csv` and its JSON provenance
-report. The clip and calibration hashes must match that report. Missing frames,
-invalid mappings, duplicate same-frame IDs, role changes, and large nominal
-position jumps break trajectories rather than being bridged. Ball predictions
-remain distinct from detections. Heatmaps exclude balls, referees, unknown
-roles, invalid positions, and repeated same-frame IDs.
+### Reading projections and heatmaps
 
-Heatmap units are cumulative **person-seconds per nominal 1 m cell**; totals may
-exceed the clip duration because several people are observed simultaneously.
-These are not possession percentages, running distances, or speeds. The map is
-still restricted to the V0.6 penalty-area polygon. See
-[V0.7's experiment record](docs/versions/v0.7.md) for interpretation and results.
+The new calibration has 37 keyframes. The mapper interpolates image landmarks
+between them and projects the bottom center of each person box and the center
+of each ball box. Points outside the penalty area retain their original image
+coordinates in the CSV. The nominal pitch measures 105 × 68 m. Airborne balls
+are projected onto the ground plane.
 
-Optional settings:
+V0.7 verifies the clip and calibration against the mapping report. Missing
+frames, invalid mappings, repeated IDs in one frame, role changes and large
+position jumps break trajectories. Heatmaps include assigned goalkeepers and
+exclude balls, referees, unknown roles, invalid positions and duplicate IDs.
+Heatmap units are **person-seconds per nominal 1 m cell**. Totals may exceed
+the clip duration because multiple players can occupy a cell at once.
+
+Optional settings for the two-second trails and per-frame jump limits follow.
+These thresholds guard the visualization and have no validated speed interpretation.
 
 ```bash
 python src/analytics.py --trail-seconds 2 \
   --max-person-step-m 1.5 --max-ball-step-m 5 \
-  --output-dir outputs/v07_alternative
+  --output-dir outputs/bundesliga_alternative
 ```
 
-The jump thresholds are visualization guards per frame in assumed pitch
-coordinates, not validated physical speed limits. Existing files are protected;
-use another output directory or explicitly pass `--overwrite` to regenerate
-only the three V0.7 files. V0.5 and V0.6 outputs are not replaced.
+See the original [V0.6](docs/versions/v0.6.md) and [V0.7](docs/versions/v0.7.md)
+records for the earlier 74.7–86.6 s experiment. Historical defaults apply to
+their respective Git revisions.
 
-## Generate The Mapping Stage (V0.6)
-
-Install FFmpeg as well as the Python requirements. The selected interval is
-**74.7 seconds to 86.6 seconds**, using the original video's timeline (not the
-broadcast match clock). Extract the CFR source's frames 2241 through 2597:
-
-```bash
-ffmpeg -n -i data/soccervideo_cfr.mp4 \
-  -vf "trim=start_frame=2241:end_frame=2598,setpts=PTS-STARTPTS" \
-  -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart \
-  data/v06_homography_clip.mp4
-```
-
-The local clip has already been extracted. With the full-source V0.5 CSV
-available, generate the V0.6 output and inspect the calibration:
-
-```bash
-python src/map_pitch.py
-python src/calibrate.py --review
-```
-
-Outputs:
-
-- `outputs/v06_pitch_mapping.mp4`: detected objects and synchronized 2D map.
-- `outputs/v06_pitch_mapping.csv`: original detections plus mapping coordinates,
-  validity, original frame/time, and observed/predicted ball state.
-- `outputs/v06_pitch_mapping.json`: input hashes, counts, calibration fit
-  residuals, and limitations.
-- `outputs/v06_calibration_review.jpg`: projected lines at keyframes and
-  intermediate frames for visual inspection.
-
-The map uses 13 manual keyframes and interpolated image-space reference points
-to compensate for camera movement. People use the bottom-center of their boxes;
-balls use box centers. Objects outside the configured penalty-area polygon are
-kept in the CSV with empty pitch coordinates, not silently clamped into the map.
-Pitch dimensions are nominally 105 x 68 m; airborne balls are ground-plane
-projections, not real ground positions. See the
-[V0.6 experiment record](docs/versions/v0.6.md) for results and limitations.
-
-Output files are protected by default. Regenerate explicitly with
-`python src/map_pitch.py --overwrite`, or choose a new `--output` filename.
-V0.5 code and previous videos are unchanged.
-
-## Run The Detection Stage (V0.5)
-
-The project uses the constant-frame-rate input `data/soccervideo_cfr.mp4` by
-default. For a variable-frame-rate source, convert a local copy first:
-
-```bash
-ffmpeg -y -i data/soccervideo.mp4 \
-  -vf "fps=30" \
-  -c:v libx264 \
-  -pix_fmt yuv420p \
-  -an \
-  data/soccervideo_cfr.mp4
-```
-
-Then run:
-
-```bash
-python src/detect.py
-```
-
-The first run downloads `yolo11n.pt`. V0.5 writes:
-
-- `outputs/v05_ball_tracking.mp4`
-- `outputs/v05_detections.csv`
+### Detection settings
 
 The pipeline uses separate confidence thresholds for players and balls. People
 are sent to ByteTrack while balls use an independent detection pass, so balls
@@ -239,11 +194,12 @@ python src/detect.py \
   --team-b-goalkeeper-color blue
 ```
 
-Current labels:
+The comparison preserves the original kit settings. The new goalkeeper and
+officials wear yellow, so their roles may be unknown or incorrect.
 
 - Red kits are shown as red `Team A #ID` boxes.
 - White kits are shown as cyan `Team B #ID` boxes.
-- Blue kits are shown as magenta `Team B GK #ID` boxes for this match.
+- Blue kits are shown as magenta `Team B GK #ID` boxes under the original settings.
 - `Team A GK` is supported but remains disabled until its kit color is
   confirmed in the source video.
 - Black referee kits are shown as yellow `Referee #ID` boxes.
@@ -257,9 +213,9 @@ leave confidence empty because no YOLO detection exists on that frame. Role
 classification is based on kit color and is not a custom-trained referee
 detector.
 
-## Earlier comparisons
+## Historical V0.2 and V0.3 comparison
 
-The local comparison uses the same input, frame numbers, and 30 FPS timeline:
+The original local comparison uses the same input, frame numbers, and 30 FPS timeline:
 
 | File | Version | Player confidence | Ball confidence |
 | --- | --- | --- | --- |
@@ -327,4 +283,4 @@ python -m unittest discover -s tests -v
 ```
 
 The local input video, generated output, and model weights are intentionally
-ignored by Git. The repository stores the code and the reproducible command.
+ignored by Git. The repository includes source code, calibrations, aggregate results and reproduction steps.

@@ -53,7 +53,7 @@ def review(source: Path, config_path: Path, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     if not cv2.imwrite(str(output), sheet):
         raise RuntimeError("Cannot save calibration review")
-    print(f"Saved {output}; red dots are manual landmarks, cyan lines are projected geometry")
+    print(f"Saved {output}. Red dots show reference landmarks and cyan lines show projected geometry.")
 
 
 def annotate(source: Path, config_path: Path, number: int, names: list[str]) -> None:
@@ -117,10 +117,10 @@ def annotate(source: Path, config_path: Path, number: int, names: list[str]) -> 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "data/v06_homography_clip.mp4")
-    parser.add_argument("--calibration", type=Path, default=ROOT / "config/v06_pitch_calibration.json")
+    parser.add_argument("--source", type=Path, default=ROOT / "data/bundesliga_penalty.mp4")
+    parser.add_argument("--calibration", type=Path, default=ROOT / "config/bundesliga_penalty.json")
     parser.add_argument("--review", action="store_true")
-    parser.add_argument("--output", type=Path, default=ROOT / "outputs/v06_calibration_review.jpg")
+    parser.add_argument("--output", type=Path, default=ROOT / "outputs/bundesliga/v06_calibration_review.jpg")
     parser.add_argument("--frame", type=int)
     parser.add_argument("--landmarks", nargs="+", choices=LANDMARKS)
     args = parser.parse_args()

@@ -126,6 +126,9 @@ def file_hash(path: Path) -> str:
 def run(source: Path, detections: Path, config_path: Path, output: Path,
         offset: int | None = None, overwrite: bool = False) -> dict:
     calibration = PitchCalibration.load(config_path)
+    expected = calibration.config.get("clip_sha256")
+    if expected and file_hash(source) != expected:
+        raise ValueError("Clip does not match this shot's calibration")
     csv_path, report_path = output.with_suffix(".csv"), output.with_suffix(".json")
     targets = (output, csv_path, report_path)
     if len({p.resolve() for p in targets + (source, detections, config_path)}) != 6:
@@ -198,10 +201,10 @@ def run(source: Path, detections: Path, config_path: Path, output: Path,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "data/v06_homography_clip.mp4")
-    parser.add_argument("--detections", type=Path, default=ROOT / "outputs/v05_detections.csv")
-    parser.add_argument("--calibration", type=Path, default=ROOT / "config/v06_pitch_calibration.json")
-    parser.add_argument("--output", type=Path, default=ROOT / "outputs/v06_pitch_mapping.mp4")
+    parser.add_argument("--source", type=Path, default=ROOT / "data/bundesliga_penalty.mp4")
+    parser.add_argument("--detections", type=Path, default=ROOT / "outputs/bundesliga/v05_detections.csv")
+    parser.add_argument("--calibration", type=Path, default=ROOT / "config/bundesliga_penalty.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "outputs/bundesliga/v06_pitch_mapping.mp4")
     parser.add_argument("--detections-frame-offset", type=int)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()

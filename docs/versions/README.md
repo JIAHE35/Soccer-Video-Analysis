@@ -4,6 +4,10 @@ This directory preserves the development story of Soccer Video Analysis. Each
 version document is a snapshot of one milestone rather than a replacement for
 the previous README.
 
+See [the two-clip comparison](../input-comparison.md) for a separate rerun of
+V0.1–V0.9 with a common duration and fresh tracker state on both inputs. The
+records below retain their original measurements and command defaults.
+
 | Version | Status | Main improvement | Git reference |
 | --- | --- | --- | --- |
 | [V0.1](v0.1.md) | Complete | Baseline YOLO detection | `3b6567b` |

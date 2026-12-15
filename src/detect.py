@@ -542,9 +542,9 @@ def detect_video(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", default="data/soccervideo_cfr.mp4")
-    parser.add_argument("--output", default="outputs/v05_ball_tracking.mp4")
-    parser.add_argument("--csv-output", default="outputs/v05_detections.csv")
+    parser.add_argument("--source", default="data/bundesliga_penalty.mp4")
+    parser.add_argument("--output", default="outputs/bundesliga/v05_ball_tracking.mp4")
+    parser.add_argument("--csv-output", default="outputs/bundesliga/v05_detections.csv")
     parser.add_argument("--model", default="yolo11n.pt")
     parser.add_argument("--player-conf", type=float, default=0.5)
     parser.add_argument("--ball-conf", type=float, default=0.18)

@@ -16,7 +16,7 @@ import {
   PencilLine,
 } from "lucide-react";
 import { Modal, useText, type Translate } from "./common";
-import { fileURL, request, type Job, type ReportData } from "./model";
+import { fileURL, request, sample, type Job, type ReportData } from "./model";
 import {
   atTime,
   changeMoment,
@@ -43,7 +43,7 @@ const label = (t: Translate, kind: Kind) =>
     setPiece: t("Set piece", "定位球"),
   })[kind];
 
-function useFrameClock(
+export function useFrameClock(
   player: RefObject<HTMLVideoElement | null>,
   fps: number,
   count: number,
@@ -420,6 +420,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
           <Tactics
             dots={dots?.[frame] || []}
             pitch={dataPitch}
+            outside={data.outside_ball?.[frame]}
             editing={!!draft && !saving}
             drawings={draft?.drawings || current?.drawings || []}
             update={(drawings) => draft && setDraft({ ...draft, drawings })}
@@ -556,6 +557,25 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
           </button>
         )}
       </div>
+      {job.id === sample && !draft && (
+        <div className="sample-cues" role="group" aria-label={t("Sample highlights", "示例片段导航")}>
+          {[
+            { target: 111, title: t("Cutback", "右路回传") },
+            { target: 168, title: t("Shot", "起脚射门") },
+            { target: 201, title: t("Keeper collects", "门将接球") },
+          ].map(({ target, title }) => (
+            <button
+              key={target}
+              aria-current={frame === target}
+              disabled={playbackError}
+              onClick={() => jump(target)}
+            >
+              <time>{(target / fps).toFixed(1)}s</time>
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
       {current?.text && !draft && !playing && (
         <p className="frame-note" style={{ borderColor: markerColors[current.kind] }}>
           <strong style={{ color: markerColors[current.kind] }}>{label(t, current.kind)}</strong>

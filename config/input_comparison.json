@@ -1,0 +1,255 @@
+{
+  "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+  "frames": 357,
+  "fps": 30.0,
+  "kits": [
+    "red",
+    "white"
+  ],
+  "keeper_b": "blue",
+  "original": [
+    {
+      "frames": 357,
+      "person_boxes": 5068,
+      "person_frames": 357,
+      "temporary_ids": 0,
+      "both_teams": 0,
+      "detected": 174,
+      "predicted": 0,
+      "missing": 183
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4018,
+      "person_frames": 357,
+      "temporary_ids": 0,
+      "both_teams": 0,
+      "detected": 153,
+      "predicted": 0,
+      "missing": 204
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 0,
+      "detected": 201,
+      "predicted": 0,
+      "missing": 156
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 355,
+      "detected": 201,
+      "predicted": 0,
+      "missing": 156
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 355,
+      "detected": 140,
+      "predicted": 82,
+      "missing": 135
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 355,
+      "detected": 140,
+      "predicted": 82,
+      "missing": 135,
+      "mapped": 2843,
+      "mapped_ball": 100
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 355,
+      "detected": 140,
+      "predicted": 82,
+      "missing": 135,
+      "mapped": 2843,
+      "mapped_ball": 100,
+      "team_samples": [
+        997,
+        1655
+      ]
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 355,
+      "detected": 140,
+      "predicted": 82,
+      "missing": 135,
+      "mapped": 2843,
+      "mapped_ball": 100,
+      "team_samples": [
+        997,
+        1655
+      ]
+    },
+    {
+      "frames": 357,
+      "person_boxes": 3997,
+      "person_frames": 357,
+      "temporary_ids": 61,
+      "both_teams": 355,
+      "detected": 140,
+      "predicted": 82,
+      "missing": 135,
+      "mapped": 2843,
+      "mapped_ball": 100,
+      "team_samples": [
+        997,
+        1655
+      ]
+    }
+  ],
+  "replacement": [
+    {
+      "frames": 357,
+      "person_boxes": 5605,
+      "person_frames": 357,
+      "temporary_ids": 0,
+      "both_teams": 0,
+      "detected": 60,
+      "predicted": 0,
+      "missing": 297
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4106,
+      "person_frames": 357,
+      "temporary_ids": 0,
+      "both_teams": 0,
+      "detected": 55,
+      "predicted": 0,
+      "missing": 302
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 0,
+      "detected": 77,
+      "predicted": 0,
+      "missing": 280
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 355,
+      "detected": 77,
+      "predicted": 0,
+      "missing": 280
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 355,
+      "detected": 44,
+      "predicted": 25,
+      "missing": 288
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 355,
+      "detected": 44,
+      "predicted": 25,
+      "missing": 288,
+      "mapped": 1837,
+      "mapped_ball": 0
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 355,
+      "detected": 44,
+      "predicted": 25,
+      "missing": 288,
+      "mapped": 1837,
+      "mapped_ball": 0,
+      "team_samples": [
+        421,
+        1136
+      ]
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 355,
+      "detected": 44,
+      "predicted": 25,
+      "missing": 288,
+      "mapped": 1837,
+      "mapped_ball": 0,
+      "team_samples": [
+        421,
+        1136
+      ]
+    },
+    {
+      "frames": 357,
+      "person_boxes": 4116,
+      "person_frames": 357,
+      "temporary_ids": 44,
+      "both_teams": 355,
+      "detected": 44,
+      "predicted": 25,
+      "missing": 288,
+      "mapped": 1837,
+      "mapped_ball": 0,
+      "team_samples": [
+        421,
+        1136
+      ]
+    }
+  ],
+  "revisions": [
+    "3b6567b",
+    "009ac8a",
+    "7e6d346",
+    "548e045",
+    "b545319",
+    "1b57822",
+    "9badb71",
+    "2d7d91e",
+    "df2ed14"
+  ],
+  "wide": {
+    "frames": 357,
+    "person_boxes": 5148,
+    "person_frames": 357,
+    "temporary_ids": 64,
+    "both_teams": 355,
+    "detected": 7,
+    "predicted": 23,
+    "missing": 327
+  }
+}
