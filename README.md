@@ -1,29 +1,29 @@
 # PitchInsight · Soccer Video Analysis
 
-**V1.0** gives coaches a local, bilingual workspace for video review. Upload a
-short clip, choose the two kit colors and play the tracked video alongside
-a synchronized board. Pause on a defensive gap, circle the space, draw a
-recovery run and save a question for the team. Enable **Pause at markers**
-to walk players through the saved moments in sequence.
+**PitchInsight helps a coach review a play frame by frame.** Upload a short match clip, follow the ball and players on a synchronized tactical board, and pause to mark a defensive gap or draw a recovery run. The web app runs locally.
 
-[中文使用说明](docs/versions/v0.9.md#中文使用说明) · [Coach review](docs/versions/v0.9.md) · [How to read the results](docs/versions/v0.8.md#reading-a-report) · [Engineering history](docs/versions/README.md)
+[Run the app](#run-v10-locally) · [Review a play](docs/versions/v0.9.md) · [V1.0 results](docs/versions/v1.0.md) · [All ten milestones](docs/versions/README.md) · [Engineering report (PDF)](docs/paper/soccer_project_report_en.pdf)
 
-**[V1.0 results and method · 中文实测报告](docs/versions/v1.0.md)** · The new tracker
-searches for small balls around gaps in the play. Both clips now calibrate from
-the visible right penalty area. At 6.0 seconds in the cutback, turn on **Show
-pitch lines** to check the projection against the shot.
+![A cutback at six seconds. The V0.9 tracker missed all 20 shot frames. V1.0 had 12 direct hits, 7 estimated hits and one estimate outside the 15-pixel tolerance.](docs/results/v1.0/shot-review.svg)
 
-| Same 357 frames per clip | Direct detections, V0.9 → V1.0 | Within 15 px of sampled centers, including estimates | Line support within 4 px |
-| --- | ---: | ---: | ---: |
-| Free kick | 140 → 261 | 11/21 → 20/21 | 55.95% → 76.31% |
-| Cutback | 44 → 114 | 3/12 → 8/12 | 98.14% → 98.20% |
+## What changed in V1.0
 
-Both clips informed development. These are spot checks on visible balls and
-an image-based line alignment measure. The cutback still has 205 frames with
-no ball output. See the [V0.1–V0.9 input comparison](docs/input-comparison.md)
-for earlier tracking and cropping experiments.
+**Could a coach follow the shot after a right-wing cutback?** Cropping the same play increased direct ball detections from 7 to 44 of 357 frames. The tracker still lost the ball for all 20 frames of the shot. That failure led to a second evaluation focused on the play itself.
 
-![PitchInsight upload screen and analysis library](docs/images/pitchinsight-v08.png)
+The new tracker searches enlarged crops around gaps, checks motion and color across frames, and labels estimates separately. The app also finds the right penalty area from field markings. Coaches can turn on **Show pitch lines** to inspect the alignment as the camera moves.
+
+| Test on the same 357 frames per clip | Free kick, V0.9 → V1.0 | Cutback, V0.9 → V1.0 |
+| --- | ---: | ---: |
+| Direct ball detections | 140 → 261 | 44 → 114 |
+| Frames with no ball output | 135 → 69 | 288 → 205 |
+| Sampled centers within 15 px, including estimates | 11/21 → 20/21 | 3/12 → 8/12 |
+| Visible line samples within 4 px of candidate paint | 55.95% → 76.31% | 98.14% → 98.20% |
+
+Both clips informed development. The tracker still lost the ball near the goalkeeper at 6.27 seconds. The short shot check and the half-second sample above overlap, and neither measures accuracy across matches.
+
+**Inspect the evidence** · [Framing experiment](docs/input-comparison.md) · [20-frame shot check](docs/results/v1.0/shot-check.csv) · [Heatmaps and calibration](docs/versions/v1.0.md#published-results) · [Benchmark JSON](config/v10_comparison.json)
+
+**Implementation** · Python, OpenCV, YOLO11n, ByteTrack, FFmpeg, FastAPI, React and TypeScript.
 
 <a id="run-v08-locally"></a>
 <a id="run-v09-locally"></a>
@@ -41,7 +41,7 @@ npm run build --prefix web
 ```
 
 Start the server with `./Start-PitchInsight.command` or `.venv/bin/python -m src.web`.
-Open [PitchInsight](http://127.0.0.1:8000) and switch languages in the header.
+Open [PitchInsight](http://127.0.0.1:8000).
 Open the [cutback](http://127.0.0.1:8000/#sample) or the
 [free kick](http://127.0.0.1:8000/#original). Compare V0.9 with V1.0 on the
 [cutback](http://127.0.0.1:8000/#upgrade) or the
@@ -83,7 +83,7 @@ An out-of-area ball can be detected on video and still have no dot
 on the board. Heatmaps count observed person-seconds. Camera motion, lost
 detections and changes of tracking ID limit interpretation.
 
-![V0.7 archived positions in the V0.8 Chinese interface](docs/images/heatmaps-v08.png)
+[Free kick heatmaps](docs/results/v1.0/free-kick-heatmaps.png) · [Cutback heatmaps](docs/results/v1.0/cutback-heatmaps.png)
 
 See [V0.8 documentation](docs/versions/v0.8.md) for export formats, model
 limitations, privacy, local sample playback and tests.
@@ -108,13 +108,12 @@ erase the reasoning, parameters, results, and limitations of earlier versions.
 
 [All version records](docs/versions/README.md) are preserved. The commands below document the optional V0.5–V0.7 research pipeline.
 
-## Project Reports
+## Project reports
 
-The complete V0.1-V0.7 engineering history is also archived as standalone
-LaTeX source: [English report](docs/paper/soccer_project_report_en.tex) and
-[Chinese report](docs/paper/soccer_project_report.tex). Both retain the
-October 3, 2026 experiment snapshot, including results, formulas, heatmap data,
-and limitations. These source-only reports have not been compilation-verified.
+The [15-page engineering report](docs/paper/soccer_project_report_en.pdf) and its
+[LaTeX source](docs/paper/soccer_project_report_en.tex) document the V0.1–V0.7
+experiments from October 2026. The [input study](docs/input-comparison.md)
+and [V1.0 evaluation](docs/versions/v1.0.md) document the later web app experiments.
 
 ## Optional CLI setup
 
@@ -300,5 +299,4 @@ ground-truth accuracy evaluation.
 python -m unittest discover -s tests -v
 ```
 
-The local input video, generated output, and model weights are intentionally
-ignored by Git. The repository includes source code, calibrations, aggregate results and reproduction steps.
+Source footage, rendered videos, full tracking logs, local coaching notes and model weights stay on the host. The repository includes the code, calibration files, heatmaps, benchmark summaries, a 20-frame shot check and reproduction steps.

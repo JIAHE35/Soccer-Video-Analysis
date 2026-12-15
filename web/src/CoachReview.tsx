@@ -15,7 +15,7 @@ import {
   Crosshair,
   PencilLine,
 } from "lucide-react";
-import { Modal, useText, type Translate } from "./common";
+import { Modal } from "./common";
 import { fileURL, request, sample, type Job, type ReportData } from "./model";
 import {
   atTime,
@@ -37,12 +37,12 @@ import {
 import { Tactics } from "./Tactics";
 import "./review.css";
 
-const label = (t: Translate, kind: Kind) =>
+const label = (kind: Kind) =>
   ({
-    general: t("Key moment", "关键时刻"),
-    attack: t("Attack", "进攻"),
-    defense: t("Defense", "防守"),
-    setPiece: t("Set piece", "定位球"),
+    general: "Key moment",
+    attack: "Attack",
+    defense: "Defense",
+    setPiece: "Set piece",
   })[kind];
 
 export function useFrameClock(
@@ -165,7 +165,6 @@ function MomentEditor({
   existing: boolean;
   fps: number;
 }) {
-  const t = useText();
   return (
     <form
       className="editor"
@@ -177,9 +176,9 @@ function MomentEditor({
       <div className="editor-head">
         <label htmlFor="moment-text">
           <PencilLine size={18} />
-          {t("Coach’s note", "教练批注")} <time>{timecode(draft.frame, fps)}</time>
+          Coach’s note <time>{timecode(draft.frame, fps)}</time>
         </label>
-        <div className="moment-kinds" role="group" aria-label={t("Category", "分类")}>
+        <div className="moment-kinds" role="group" aria-label="Category">
           {kinds.map((k) => (
             <button
               key={k}
@@ -188,7 +187,7 @@ function MomentEditor({
               disabled={saving}
               onClick={() => update({ ...draft, kind: k })}
             >
-              {label(t, k)}
+              {label(k)}
             </button>
           ))}
         </div>
@@ -199,23 +198,16 @@ function MomentEditor({
         maxLength={600}
         disabled={saving}
         value={draft.text}
-        placeholder={t(
-          "What should the team notice? Leave blank to save just the marker.",
-          "希望队员注意什么？留空可只保存标记。",
-        )}
+        placeholder="What should the team notice? Leave blank to save just the marker."
         onChange={(e) => update({ ...draft, text: e.target.value })}
       />
       <div className="editor-foot">
         <small>{draft.text.length} / 600</small>
         <button type="button" className="secondary" disabled={saving} onClick={close}>
-          {t("Cancel", "取消")}
+          Cancel
         </button>
         <button type="submit" className="primary" disabled={saving}>
-          {saving
-            ? t("Saving…", "保存中…")
-            : existing
-              ? t("Save changes", "保存修改")
-              : t("Save marker", "保存标记")}
+          {saving ? "Saving…" : existing ? "Save changes" : "Save marker"}
         </button>
       </div>
     </form>
@@ -230,7 +222,6 @@ type Props = {
   onEditing: (editing: boolean) => void;
 };
 export function CoachReview({ job, data, player, visible, onEditing }: Props) {
-  const t = useText();
   const { fps, frames, space } = data;
   const [lines, setLines] = useState<Key[]>([]);
   const [showLines, setShowLines] = useState(false);
@@ -384,20 +375,20 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
           <div className="media-heading">
             <strong>
               <Clapperboard size={17} />
-              {t("Match replay", "比赛回放")}
+              Match replay
               <a
                 href={fileURL(job.id, "video.mp4")}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={t("Open replay in new tab", "在新标签页打开回放")}
-                title={t("Open replay in new tab", "在新标签页打开回放")}
+                aria-label="Open replay in new tab"
+                title="Open replay in new tab"
                 onClick={() => player.current?.pause()}
               >
                 <ExternalLink size={16} />
               </a>
             </strong>
             <span>
-              {t("Frame", "帧")} {frame + 1} / {frames}
+              Frame {frame + 1} / {frames}
             </span>
           </div>
           <div className="replay-stage">
@@ -412,7 +403,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
                 muted
                 preload="auto"
                 src={fileURL(job.id, "video.mp4")}
-                aria-label={t("Annotated replay", "标注回放")}
+                aria-label="Annotated replay"
                 {...events}
               />
               <canvas
@@ -432,7 +423,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
               <button
                 className="video-toggle"
                 onClick={toggle}
-                aria-label={playing ? t("Pause video", "暂停视频") : t("Play video", "播放视频")}
+                aria-label={playing ? "Pause video" : "Play video"}
               >
                 {!playing && frame === 0 && !current && <CirclePlay size={52} strokeWidth={1.4} />}
               </button>
@@ -446,12 +437,12 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
                   checked={showLines}
                   onChange={(e) => setShowLines(e.currentTarget.checked)}
                 />
-                {t("Show pitch lines", "显示标定线")}
+                Show pitch lines
               </label>
             ) : dataPitch ? (
-              t("Goal at top on board · Valid area only", "战术板球门朝上 · 仅显示已标定区域")
+              "Goal at top on board · Valid area only"
             ) : (
-              t("Image positions follow camera movement", "画面坐标随镜头移动，不代表球场实际距离")
+              "Image positions follow camera movement"
             )}
           </div>
         </section>
@@ -465,22 +456,13 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
             update={(drawings) => draft && setDraft({ ...draft, drawings })}
           />
         ) : (
-          dots === undefined && <p role="status">{t("Loading positions…", "正在加载逐帧位置…")}</p>
+          dots === undefined && <p role="status">Loading positions…</p>
         )}
       </div>
       {dots === null && (
-        <p className="note">
-          {t(
-            "Position file missing or unmatched. Text markers are still available.",
-            "缺少匹配的逐帧坐标文件，仍可添加文字标记。",
-          )}
-        </p>
+        <p className="note">Position file missing or unmatched. Text markers are still available.</p>
       )}
-      {playbackError && (
-        <p role="alert">
-          {t("Replay unavailable. Check the local MP4 file.", "回放不可用，请检查本地 MP4 文件。")}
-        </p>
-      )}
+      {playbackError && <p role="alert">Replay unavailable. Check the local MP4 file.</p>}
       <div className="time-track">
         <input
           type="range"
@@ -489,7 +471,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
           step={1}
           value={frame}
           disabled={frozen}
-          aria-label={t("Seek by frame", "按帧定位")}
+          aria-label="Seek by frame"
           aria-valuetext={timecode(frame, fps)}
           onChange={(e) => seek(e.target.valueAsNumber)}
           style={{
@@ -503,7 +485,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
               key={m.frame}
               style={{ left: pct(m.frame), color: markerColors[m.kind] }}
               aria-current={m.frame === frame}
-              aria-label={t("Jump to ", "定位到 ") + timecode(m.frame, fps)}
+              aria-label={"Jump to " + timecode(m.frame, fps)}
               title={timecode(m.frame, fps) + " " + m.text}
               disabled={frozen}
               onClick={() => seek(m.frame)}
@@ -516,16 +498,16 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
       <div className="transport">
         <div className="shuttle">
           <button
-            aria-label={t("Previous marker", "上一标记")}
-            title={t("Previous marker", "上一标记")}
+            aria-label="Previous marker"
+            title="Previous marker"
             disabled={frozen || !before}
             onClick={() => before && seek(before.frame)}
           >
             <ChevronFirst />
           </button>
           <button
-            aria-label={t("Previous frame", "上一帧")}
-            title={t("Previous frame", "上一帧")}
+            aria-label="Previous frame"
+            title="Previous frame"
             disabled={frozen || frame === 0}
             onClick={() => seek(frame - 1)}
           >
@@ -533,23 +515,23 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
           </button>
           <button
             className="play-action"
-            aria-label={playing ? t("Pause", "暂停") : t("Play", "播放")}
+            aria-label={playing ? "Pause" : "Play"}
             onClick={toggle}
             disabled={frozen || playbackError}
           >
             {playing ? <Pause /> : <Play />}
           </button>
           <button
-            aria-label={t("Next frame", "下一帧")}
-            title={t("Next frame", "下一帧")}
+            aria-label="Next frame"
+            title="Next frame"
             disabled={frozen || frame === frames - 1}
             onClick={() => seek(frame + 1)}
           >
             <StepForward />
           </button>
           <button
-            aria-label={t("Next marker", "下一标记")}
-            title={t("Next marker", "下一标记")}
+            aria-label="Next marker"
+            title="Next marker"
             disabled={frozen || !after}
             onClick={() => after && seek(after.frame)}
           >
@@ -560,7 +542,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
           {timecode(frame, fps)} <small>/ {timecode(frames, fps)}</small>
         </time>
         <select
-          aria-label={t("Playback speed", "播放速度")}
+          aria-label="Playback speed"
           value={speed}
           disabled={frozen}
           onChange={(e) => {
@@ -582,7 +564,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
               checked={pauseOnMarks}
               onChange={(e) => setPauseOnMarks(e.target.checked)}
             />
-            {t("Pause at markers", "到标记处暂停")}
+            Pause at markers
           </label>
         )}
         {!draft && (
@@ -592,16 +574,16 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
             onClick={() => edit()}
           >
             {current ? <Edit3 size={17} /> : <BookmarkPlus size={18} />}
-            {current ? t("Edit marker", "编辑标记") : t("Mark moment", "标记时刻")}
+            {current ? "Edit marker" : "Mark moment"}
           </button>
         )}
       </div>
       {job.id === sample && !draft && (
-        <div className="sample-cues" role="group" aria-label={t("Sample highlights", "示例片段导航")}>
+        <div className="sample-cues" role="group" aria-label="Sample highlights">
           {[
-            { target: 111, title: t("Cutback", "右路回传") },
-            { target: 180, title: t("Shot in flight", "射门途中") },
-            { target: 201, title: t("Keeper collects", "门将接球") },
+            { target: 111, title: "Cutback" },
+            { target: 180, title: "Shot in flight" },
+            { target: 201, title: "Keeper collects" },
           ].map(({ target, title }) => (
             <button
               key={target}
@@ -617,30 +599,20 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
       )}
       {current?.text && !draft && !playing && (
         <p className="frame-note" style={{ borderColor: markerColors[current.kind] }}>
-          <strong style={{ color: markerColors[current.kind] }}>{label(t, current.kind)}</strong>
+          <strong style={{ color: markerColors[current.kind] }}>{label(current.kind)}</strong>
           {current.text}
         </p>
       )}
       {message && (
         <p role="alert">
           {message === "conflict"
-            ? t(
-                "Another tab saved changes. Latest markers loaded. Check them before saving again.",
-                "其他窗口已修改批注。已加载最新标记，请核对后再保存。",
-              )
+            ? "Another tab saved changes. Latest markers loaded. Check them before saving again."
             : message === "load"
-              ? t("Could not load markers. Reload the report.", "标记加载失败，请刷新报告。")
-              : t(
-                  "Unable to save. Check the local server and try again.",
-                  "保存失败，请检查本地服务后重试。",
-                )}
+              ? "Could not load markers. Reload the report."
+              : "Unable to save. Check the local server and try again."}
         </p>
       )}
-      {limit && (
-        <p className="note">
-          {t("250 markers saved. Remove one to add another.", "已保存 250 个标记。请删除一个再添加。")}
-        </p>
-      )}
+      {limit && <p className="note">250 markers saved. Remove one to add another.</p>}
       {draft && (
         <MomentEditor
           draft={draft}
@@ -658,24 +630,21 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
       <section className="moments">
         <div className="line">
           <h3>
-            {t("Key moments", "关键时刻")} <span>{moments.length}</span>
+            Key moments <span>{moments.length}</span>
           </h3>
-          <small>{t("Saved on this device", "保存在本机")}</small>
+          <small>Saved on this device</small>
         </div>
         {!moments.length ? (
           <p className="note">
-            {t(
-              "Pause anywhere and select Mark moment to add a note or draw on the board.",
-              "暂停后选择「标记时刻」，即可写下批注或在战术板上绘图。",
-            )}
+            Pause anywhere and select Mark moment to add a note or draw on the board.
           </p>
         ) : (
           moments.map((m) => (
             <div className="moment-row" key={m.frame} aria-current={frame === m.frame}>
               <button className="jump" disabled={frozen} onClick={() => jump(m.frame)}>
                 <time>{timecode(m.frame, fps)}</time>
-                <b style={{ color: markerColors[m.kind] }}>{label(t, m.kind)}</b>
-                <span>{m.text || t("Marker", "时间标记")}</span>
+                <b style={{ color: markerColors[m.kind] }}>{label(m.kind)}</b>
+                <span>{m.text || "Marker"}</span>
                 {!!m.drawings.length && (
                   <small>
                     <Crosshair size={15} />
@@ -687,7 +656,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
                 className="icon"
                 disabled={frozen}
                 onClick={() => edit(m.frame)}
-                aria-label={t("Edit ", "编辑 ") + timecode(m.frame, fps)}
+                aria-label={"Edit " + timecode(m.frame, fps)}
               >
                 <Edit3 size={17} />
               </button>
@@ -695,7 +664,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
                 className="icon"
                 disabled={frozen}
                 onClick={() => setDeletion(m)}
-                aria-label={t("Delete ", "删除 ") + timecode(m.frame, fps)}
+                aria-label={"Delete " + timecode(m.frame, fps)}
               >
                 <Trash2 size={17} />
               </button>
@@ -704,19 +673,17 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
         )}
       </section>
       {deletion && (
-        <Modal heading={t("Delete this marker?", "删除这条标记？")} close={() => setDeletion(undefined)}>
+        <Modal heading="Delete this marker?" close={() => setDeletion(undefined)}>
           <p>
-            {timecode(deletion.frame, fps)} · {label(t, deletion.kind)}
+            {timecode(deletion.frame, fps)} · {label(deletion.kind)}
           </p>
-          <p className="note">
-            {t("The note and drawings at this frame will be removed.", "该帧的批注和绘图将一同删除。")}
-          </p>
+          <p className="note">The note and drawings at this frame will be removed.</p>
           <div className="actions">
             <button className="secondary" disabled={saving} onClick={() => setDeletion(undefined)}>
-              {t("Keep", "保留")}
+              Keep
             </button>
             <button className="danger" disabled={saving} onClick={() => commit(deletion, true)}>
-              {t("Delete marker", "删除标记")}
+              Delete marker
             </button>
           </div>
         </Modal>

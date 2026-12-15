@@ -169,7 +169,7 @@ class WebTests(unittest.TestCase):
                 patch.object(pipeline.detect, "detect_video", side_effect=fake_detection),
             ):
                 key = self.upload(
-                    movie(self.root, ext), name="../测试." + ext, a="blue", b="red"
+                    movie(self.root, ext), name="../Test ⚽." + ext, a="blue", b="red"
                 ).json()["id"]
                 job = self.wait(key)
                 self.assertEqual(job["status"], "complete", job)
@@ -247,7 +247,7 @@ class WebTests(unittest.TestCase):
         )
         arrow = dict(tool="arrow", x1=0, y1=0.1, x2=0.75, y2=1)
         first = dict(
-            frame=0, kind="defense", text="谁负责补位？", drawings=[arrow, dict(arrow, tool="ring")]
+            frame=0, kind="defense", text="Who covers the gap? ⚽", drawings=[arrow, dict(arrow, tool="ring")]
         )
         last = dict(frame=11, kind="general", text="", drawings=[])
         payload = dict(revision=0, moments=[last, first])

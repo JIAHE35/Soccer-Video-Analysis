@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Github, Globe, X } from "lucide-react";
+import { Github, X } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
-import { describe, Lang, Modal, title, useText } from "./common";
+import { describe, Modal, title } from "./common";
 import { active, request, sendClip, type Job, type Kit } from "./model";
 import { Library, Progress, Setup, UploadBox } from "./Library";
 import { Report } from "./Report";
@@ -40,7 +40,6 @@ function useJobs() {
 }
 
 function Workspace() {
-  const t = useText();
   const { jobs, offline, refresh } = useJobs();
   const [route, setRoute] = useState(location.hash.slice(1));
   const [editing, setEditing] = useState(false);
@@ -54,10 +53,7 @@ function Workspace() {
   const current = jobs?.find((j) => j.id === focus);
   useEffect(() => {
     const change = () => {
-      if (
-        editing &&
-        !window.confirm(t("Leave and discard this unsaved marker?", "离开并放弃尚未保存的标记？"))
-      ) {
+      if (editing && !window.confirm("Leave and discard this unsaved marker?")) {
         history.replaceState(null, "", "#" + route);
         return;
       }
@@ -66,7 +62,7 @@ function Workspace() {
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, [editing, route, t]);
+  }, [editing, route]);
   useEffect(() => {
     if (current && !active(current)) {
       setFocus(undefined);
@@ -109,11 +105,11 @@ function Workspace() {
   }
   return (
     <main>
-      {offline && <p role="alert">{describe(t, "offline")}</p>}
+      {offline && <p role="alert">{describe("offline")}</p>}
       {error && (
         <div role="alert" className="line">
-          {describe(t, error)}
-          <button aria-label={t("Dismiss", "关闭")} className="icon" onClick={() => setError("")}>
+          {describe(error)}
+          <button aria-label="Dismiss" className="icon" onClick={() => setError("")}>
             <X />
           </button>
         </div>
@@ -126,7 +122,7 @@ function Workspace() {
         ) : (
           jobs && (
             <a className="back" href="#">
-              {t("Report unavailable. Return to library", "报告不可用，返回分析记录")}
+              Report unavailable. Return to library
             </a>
           )
         )
@@ -153,22 +149,19 @@ function Workspace() {
         <Progress job={current} close={() => setFocus(undefined)} cancel={() => remove(current)} />
       )}
       {deleting && (
-        <Modal heading={t("Delete analysis?", "删除这份分析？")} close={() => setDeleting(undefined)}>
+        <Modal heading="Delete analysis?" close={() => setDeleting(undefined)}>
           <p>
-            <bdi>{title(deleting, t)}</bdi>
+            <bdi>{title(deleting)}</bdi>
           </p>
           <p className="note">
-            {t(
-              "The replay, coach’s notes, drawings and analysis files will be removed permanently.",
-              "本地回放、教练批注、绘图和全部分析文件将永久删除。",
-            )}
+            The replay, coach’s notes, drawings and analysis files will be removed permanently.
           </p>
           <div className="actions">
             <button className="secondary" onClick={() => setDeleting(undefined)}>
-              {t("Keep", "保留")}
+              Keep
             </button>
             <button className="danger" onClick={() => remove(deleting)}>
-              {t("Delete", "删除")}
+              Delete
             </button>
           </div>
         </Modal>
@@ -178,14 +171,8 @@ function Workspace() {
 }
 
 function App() {
-  const [zh, setZh] = useState(() => localStorage.getItem("pitch-lang") === "zh");
-  useEffect(() => {
-    document.documentElement.lang = zh ? "zh-CN" : "en";
-    document.title = "PitchInsight · " + (zh ? "视频分析" : "Video analysis");
-    localStorage.setItem("pitch-lang", zh ? "zh" : "en");
-  }, [zh]);
   return (
-    <Lang.Provider value={(en, cn) => (zh ? cn : en)}>
+    <>
       <header>
         <nav>
           <a className="wordmark" href="#">
@@ -193,14 +180,6 @@ function App() {
             PitchInsight
           </a>
           <div className="links">
-            <button
-              aria-label={zh ? "Switch to English" : "切换到中文"}
-              onClick={() => setZh((v) => !v)}
-            >
-              <Globe />
-              <span>{zh ? "中文 / EN" : "EN / 中文"}</span>
-              <b>{zh ? "EN" : "中文"}</b>
-            </button>
             <a
               href="https://github.com/JIAHE35/Soccer-Video-Analysis"
               target="_blank"
@@ -214,7 +193,7 @@ function App() {
         </nav>
       </header>
       <Workspace />
-    </Lang.Provider>
+    </>
   );
 }
 

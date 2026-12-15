@@ -1,5 +1,10 @@
 """V1.0 tests with no match video or detector weights."""
 
+from collections import Counter
+import csv
+import hashlib
+import json
+from math import dist
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,6 +16,44 @@ from src.auto_pitch import BOX, MODEL, auto_calibrate
 from src.ball_tracker import BallCandidate
 from src.homography import PitchCalibration, transform_points
 from src.small_ball import associate, consistent_color, search_windows
+
+
+class PublishedResultsTest(unittest.TestCase):
+    root = Path(__file__).resolve().parents[1]
+    results = root / "docs/results/v1.0"
+
+    def test_published_calibration_matches_web_reports(self):
+        for clip, label in (("original", "free-kick"), ("replacement", "cutback")):
+            report = json.loads((self.root / f"config/v10_{clip}.json").read_text())
+            path = self.results / f"{label}-calibration.json"
+            self.assertEqual(
+                hashlib.sha256(path.read_bytes()).hexdigest(), report["sha256"]["calibration.json"]
+            )
+            calibration = PitchCalibration.load(path)
+            self.assertEqual(len(calibration.frames), report["calibration"]["keyframes"])
+            self.assertEqual(calibration.frames[-1], report["frames"] - 1)
+
+    def test_shot_check_reproduces_published_counts_without_footage(self):
+        checks = json.loads((self.root / "config/v10_spot_checks.json").read_text())
+        report = json.loads((self.root / "config/v10_comparison.json").read_text())
+        with (self.results / "shot-check.csv").open(newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        for version in ("v09", "v10"):
+            counts = Counter()
+            sample = [row for row in rows if row["version"] == version]
+            self.assertEqual(len(sample), len(checks["shot"]))
+            for i, (row, point) in enumerate(zip(sample, checks["shot"])):
+                self.assertEqual(int(row["frame"]), i + checks["shot_start"])
+                self.assertEqual([float(row[k]) for k in ("reference_x", "reference_y")], point)
+                outcome = "missing"
+                if row["state"] != "missing":
+                    error = dist(point, [float(row["x"]), float(row["y"])])
+                    self.assertAlmostEqual(error, float(row["error_px"]), delta=0.0051)
+                    outcome = row["state"] + "_hits" if error <= checks["tolerance_px"] else "off_target"
+                self.assertEqual(row["result"], outcome)
+                counts[outcome] += 1
+            counts["checked"] = len(sample)
+            self.assertEqual(counts, Counter(report["replacement"][version]["shot"]))
 
 
 def ball(x, confidence=0.8):

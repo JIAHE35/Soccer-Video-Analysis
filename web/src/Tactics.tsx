@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type PointerEvent } from "react";
 import { Circle, MoveUpRight, Undo2, Scan, Hash } from "lucide-react";
-import { useText } from "./common";
 import {
   boardWidth as w,
   boardHeight as h,
@@ -92,7 +91,6 @@ type Props = {
   update: (marks: Drawing[]) => void;
 };
 export function Tactics({ dots, pitch, outside, drawings, editing, update }: Props) {
-  const t = useText();
   const [ids, setIds] = useState(false);
   const [tool, setTool] = useState<Tool>("arrow");
   const [preview, setPreview] = useState<Drawing>();
@@ -125,7 +123,7 @@ export function Tactics({ dots, pitch, outside, drawings, editing, update }: Pro
     if (canDraw && Math.hypot((x2 - next.x1) * w, (y2 - next.y1) * h) > 7) update([...drawings, next]);
   }
   const ball = dots.find(([role]) => role === "predicted" || role === "detected");
-  const heading = pitch ? t("Penalty area", "禁区战术板") : t("Camera view", "画面站位");
+  const heading = pitch ? "Penalty area" : "Camera view";
   return (
     <section className="tactics">
       <div className="media-heading">
@@ -138,23 +136,23 @@ export function Tactics({ dots, pitch, outside, drawings, editing, update }: Pro
             <>
               <button
                 aria-pressed={tool === "arrow"}
-                aria-label={t("Draw arrow", "画箭头")}
-                title={t("Draw arrow", "画箭头")}
+                aria-label="Draw arrow"
+                title="Draw arrow"
                 onClick={() => setTool("arrow")}
               >
                 <MoveUpRight />
               </button>
               <button
                 aria-pressed={tool === "ring"}
-                aria-label={t("Draw circle", "画圈")}
-                title={t("Draw circle", "画圈")}
+                aria-label="Draw circle"
+                title="Draw circle"
                 onClick={() => setTool("ring")}
               >
                 <Circle />
               </button>
               <button
-                aria-label={t("Undo drawing", "撤销绘图")}
-                title={t("Undo drawing", "撤销绘图")}
+                aria-label="Undo drawing"
+                title="Undo drawing"
                 disabled={!drawings.length}
                 onClick={() => update(drawings.slice(0, -1))}
               >
@@ -163,9 +161,9 @@ export function Tactics({ dots, pitch, outside, drawings, editing, update }: Pro
             </>
           )}
           <button
-            aria-label={t("Show track IDs", "显示追踪编号")}
+            aria-label="Show track IDs"
             aria-pressed={ids}
-            title={t("Show track IDs", "显示追踪编号")}
+            title="Show track IDs"
             onClick={() => setIds(!ids)}
           >
             <Hash />
@@ -225,10 +223,7 @@ export function Tactics({ dots, pitch, outside, drawings, editing, update }: Pro
       </div>
       {editing ? (
         <div className="board-key">
-          {canDraw
-            ? t("Drag on the board to draw", "在战术板上拖动绘图")
-            : t("Drawing limit reached", "已达绘图上限")}{" "}
-          · {drawings.length}/16
+          {canDraw ? "Drag on the board to draw" : "Drawing limit reached"} · {drawings.length}/16
         </div>
       ) : (
         <div className="board-key">
@@ -242,15 +237,15 @@ export function Tactics({ dots, pitch, outside, drawings, editing, update }: Pro
             <i className={ball?.[0] || "absent"} />
             {ball
               ? ball[0] === "predicted"
-                ? t("Ball estimate", "足球预测")
-                : t("Ball", "足球")
+                ? "Ball estimate"
+                : "Ball"
               : outside === "detected"
-                ? t("Ball detected outside box", "足球检出 · 禁区外")
+                ? "Ball detected outside box"
                 : outside === "predicted"
-                  ? t("Ball estimate outside box", "足球预测 · 禁区外")
+                  ? "Ball estimate outside box"
                   : pitch
-                    ? t("No mapped ball", "无有效足球投影")
-                    : t("No ball", "无足球检测")}
+                    ? "No mapped ball"
+                    : "No ball"}
           </span>
         </div>
       )}

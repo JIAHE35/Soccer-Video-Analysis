@@ -11,10 +11,9 @@ import {
   CircleAlert,
 } from "lucide-react";
 import { active, fileURL, isExample, sample, validate, type Job, type Kit } from "./model";
-import { colors, describe, kitName, Meta, Modal, title, useText } from "./common";
+import { colors, describe, kitName, Meta, Modal, title } from "./common";
 
 export function UploadBox({ onSelect }: { onSelect: (file: File) => void }) {
-  const t = useText();
   const picker = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState("");
@@ -27,13 +26,8 @@ export function UploadBox({ onSelect }: { onSelect: (file: File) => void }) {
   }
   return (
     <>
-      <h1>{t("Video analysis", "视频分析")}</h1>
-      <p className="intro">
-        {t(
-          "Upload a match clip to track players and review ball movement.",
-          "上传比赛片段，追踪球员位置，回看足球运动轨迹。",
-        )}
-      </p>
+      <h1>Video analysis</h1>
+      <p className="intro">Upload a match clip to track players and review ball movement.</p>
       <div
         className={"drop" + (drag ? " dragging" : "")}
         onDragOver={(e) => {
@@ -51,21 +45,14 @@ export function UploadBox({ onSelect }: { onSelect: (file: File) => void }) {
       >
         <div className="art" aria-hidden="true" />
         <div className="copy">
-          <h2>
-            {drag ? t("Release to upload", "松开以上传") : t("Drop your video here", "将视频拖放到这里")}
-          </h2>
-          <p>
-            {t(
-              "MP4, MOV or WebM · Up to 250 MB and 3 minutes",
-              "MP4、MOV 或 WebM · 最大 250 MB，最长 3 分钟",
-            )}
-          </p>
+          <h2>{drag ? "Release to upload" : "Drop your video here"}</h2>
+          <p>MP4, MOV or WebM · Up to 250 MB and 3 minutes</p>
           <input
             hidden
             ref={picker}
             type="file"
             accept=".mp4,.mov,.webm"
-            aria-label={t("Video file", "视频文件")}
+            aria-label="Video file"
             onChange={(e) => {
               select(e.target.files);
               e.target.value = "";
@@ -73,36 +60,31 @@ export function UploadBox({ onSelect }: { onSelect: (file: File) => void }) {
           />
           <button className="primary" onClick={() => picker.current?.click()}>
             <Upload />
-            {t("Choose video", "选择视频")}
+            Choose video
           </button>
         </div>
       </div>
       <div className="privacy">
         <ShieldCheck size={21} />
-        {t("Videos stay on this device.", "视频仅保存在本机。")}
+        Videos stay on this device.
       </div>
       {error && (
-        <p role="alert">
-          {error === "multiple"
-            ? t("Select one video at a time.", "请一次选择一段视频。")
-            : describe(t, error)}
-        </p>
+        <p role="alert">{error === "multiple" ? "Select one video at a time." : describe(error)}</p>
       )}
     </>
   );
 }
 
 function KitPicker({ team, kit, change }: { team: string; kit: Kit; change: (color: Kit) => void }) {
-  const t = useText();
   return (
     <label>
-      {t("Team " + team + " kit color", team + " 队球衣颜色")}
+      {"Team " + team + " kit color"}
       <span className="kit-select">
         <i style={{ background: colors[kit] }} />
         <select value={kit} onChange={(e) => change(e.target.value as Kit)}>
           {(Object.keys(colors) as Kit[]).map((c) => (
             <option key={c} value={c}>
-              {kitName(t, c)}
+              {kitName(c)}
             </option>
           ))}
         </select>
@@ -121,12 +103,11 @@ export function Setup({
   start: (a: Kit, b: Kit) => void;
   close: () => void;
 }) {
-  const t = useText();
   const [a, setA] = useState<Kit>("red"),
     [b, setB] = useState<Kit>("white");
   return (
-    <Modal heading={t("New analysis", "新建分析")} close={close}>
-      <p>{t("Video file", "视频文件")}</p>
+    <Modal heading="New analysis" close={close}>
+      <p>Video file</p>
       <div className="file">
         <FileVideo size={20} />
         <bdi>{file.name}</bdi>
@@ -136,25 +117,24 @@ export function Setup({
         <KitPicker team="A" kit={a} change={setA} />
         <KitPicker team="B" kit={b} change={setB} />
       </div>
-      {a === b && <p role="alert">{describe(t, "kits")}</p>}
+      {a === b && <p role="alert">{describe("kits")}</p>}
       <button className="primary wide" disabled={a === b} onClick={() => start(a, b)}>
-        {t("Start analysis", "开始分析")}
+        Start analysis
       </button>
     </Modal>
   );
 }
 
 export function Progress({ job, close, cancel }: { job: Job; close: () => void; cancel: () => void }) {
-  const t = useText();
   return (
-    <Modal heading={t("Analyzing video", "正在分析视频")} close={close}>
-      <p role="status">{describe(t, job.status)}</p>
+    <Modal heading="Analyzing video" close={close}>
+      <p role="status">{describe(job.status)}</p>
       <div className="line">
-        <progress value={job.progress} max={100} aria-label={t("Progress", "分析进度")} />
+        <progress value={job.progress} max={100} aria-label="Progress" />
         {job.progress}%
       </div>
       <button className="wide secondary" disabled={job.status === "stopping"} onClick={cancel}>
-        {t("Cancel", "取消任务")}
+        Cancel
       </button>
     </Modal>
   );
@@ -196,7 +176,6 @@ export function Library({
   open: (j: Job) => void;
   remove: (j: Job) => void;
 }) {
-  const t = useText();
   const [filter, setFilter] = useState(0);
   const shown = jobs
     .filter((j) => j.id !== "archive" && (!filter || (filter === 2) === isExample(j)))
@@ -204,9 +183,9 @@ export function Library({
   return (
     <section className="library">
       <div className="line">
-        <h2>{t("Analysis library", "分析记录")}</h2>
-        <div className="segmented" role="group" aria-label={t("Filter reports", "筛选报告")}>
-          {[t("All", "全部"), t("Uploads", "已上传"), t("Sample", "示例")].map((f, i) => (
+        <h2>Analysis library</h2>
+        <div className="segmented" role="group" aria-label="Filter reports">
+          {["All", "Uploads", "Sample"].map((f, i) => (
             <button key={i} aria-pressed={filter === i} onClick={() => setFilter(i)}>
               {f}
             </button>
@@ -228,51 +207,40 @@ export function Library({
               )}
               <div className="description">
                 <div className="name">
-                  <bdi>{title(j, t)}</bdi>
-                  {demo && <span className="tag">{t("V1.0 sample", "V1.0 示例")}</span>}
+                  <bdi>{title(j)}</bdi>
+                  {demo && <span className="tag">V1.0 sample</span>}
                 </div>
                 <Meta job={j} />
                 {active(j) && (
                   <div className="muted">
-                    {describe(t, j.status)} · {j.progress}%
+                    {describe(j.status)} · {j.progress}%
                   </div>
                 )}
-                {failed && <div className="error">{describe(t, j.error)}</div>}
+                {failed && <div className="error">{describe(j.error)}</div>}
               </div>
               {demo ? (
                 <span className="view">
-                  {t("View report", "查看报告")}
+                  View report
                   <ArrowRight size={21} />
                 </span>
               ) : j.video ? (
                 <span className="finished">
                   <CircleCheck size={20} />
-                  {t("Complete", "已完成")}
+                  Complete
                 </span>
               ) : (
                 <ArrowRight size={20} />
               )}
             </button>
             {!demo && !active(j) && (
-              <button
-                className="icon delete"
-                aria-label={t("Delete ", "删除 ") + j.name}
-                onClick={() => remove(j)}
-              >
+              <button className="icon delete" aria-label={"Delete " + j.name} onClick={() => remove(j)}>
                 <Trash2 size={21} />
               </button>
             )}
           </article>
         );
       })}
-      {!shown.length && (
-        <p className="empty">
-          {t(
-            "No videos here yet. Choose a clip above to get started.",
-            "还没有视频，请在上方选择片段开始分析。",
-          )}
-        </p>
-      )}
+      {!shown.length && <p className="empty">No videos here yet. Choose a clip above to get started.</p>}
     </section>
   );
 }

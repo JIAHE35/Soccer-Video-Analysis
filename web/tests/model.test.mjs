@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { active, validate, maxBytes, fileURL } from "../src/model.ts";
 
 test("clip selection uses the same byte ceiling and formats as the server", () => {
-  for (const name of ["a.MP4", "test.Mov", "a.webm", "比赛.MP4"])
+  for (const name of ["a.MP4", "test.Mov", "a.webm", "Match ⚽.MP4"])
     assert.equal(validate({ name, size: maxBytes }), "");
   assert.equal(validate({ name: "a.mp4", size: 0 }), "invalid");
   assert.equal(validate({ name: "a.mp4", size: maxBytes + 1 }), "size");

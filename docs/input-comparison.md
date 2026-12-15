@@ -1,57 +1,55 @@
-# 换一段比赛录像，V0.1–V0.9 的输出会怎样变？
+# How framing affected tracking from V0.1 to V0.9
 
-[V0.1–V0.9 新旧片对比](http://127.0.0.1:8000/#comparison) · [V0.7 原始存档](http://127.0.0.1:8000/#archive) · [汇总数据](../config/input_comparison.json)
+[Local comparison](http://127.0.0.1:8000/#comparison) · [V0.7 archive](http://127.0.0.1:8000/#archive) · [Benchmark data](../config/input_comparison.json) · [V1.0 follow-up](versions/v1.0.md)
 
-本文保留 V0.9 时的基线。当前[示例](http://127.0.0.1:8000/#sample)使用 V1.0，第二个快捷入口移至 6.0 秒。参见[同片两版实测](versions/v1.0.md)。
+**The cutback revealed a failure that the original free kick made harder to see.** The new clip shows a right-wing pass, a shot near the penalty arc and the goalkeeper gathering the ball in one uninterrupted sequence. V0.5 detected the ball directly in 44 frames of this play and 140 frames of the original. It lost the ball during the shot.
 
-**新片适合拆解进攻，原片的足球追踪覆盖更好。** 新片连续拍到了右路回传、禁区弧附近起脚和门将接球。V0.5 在新片中有 44 帧直接检出足球，原片有 140 帧。新片射门时漏检，无法从战术板还原射门路线。
+## Review the play locally
 
-## 在本机复盘
+[Start PitchInsight](../README.md#run-v10-locally), open the [historical comparison](http://127.0.0.1:8000/#comparison) and select V0.9. These are the original review cues. The [current sample](http://127.0.0.1:8000/#sample) uses V1.0 and moves the second shortcut to 6.0 seconds.
 
-启动 [PitchInsight](../README.md#run-v09-locally) 后打开「V0.1–V0.9 历史对比」，选择 V0.9。下面三个时间点是当时按画面手动选取的复盘位置。
-
-| 时间 | 画面 | 复盘问题 |
+| Time | What the V0.9 replay shows | Coaching question |
 | --- | --- | --- |
-| 3.7 秒 | 球从右路回到禁区外，视频有球框，战术板提示「足球检出 · 禁区外」 | 谁应该向外补位？ |
-| 5.6 秒 | 射手起脚，防守队员上抢，追踪器已丢球 | 防守队员能否更早封住射门角度？ |
-| 6.7 秒 | 门将俯身接球 | 哪些球员在准备争抢第二点？ |
+| 3.7 s | The right-wing pass travels outside the box. The tracker detects the ball outside the calibrated area. | Who should step out to cover? |
+| 5.6 s | A defender closes down the shooter. The tracker has already lost the ball. | Could the defender have closed the shooting angle earlier? |
+| 6.7 s | The goalkeeper bends to collect the ball. | Who is ready for a rebound? |
 
-选择「新旧片对比」可在同一版本下同步查看两段录像，左边为原片，右边为新片。切换版本时保留当前播放时间。两段录像来自不同进攻，时间只按片段起点对齐。V0.7 到 V0.9 的视频展示轨迹导出结果，V0.9 的批注和绘图可在「战术复盘」中操作。
+In the historical comparison the free kick appears on the left and the cutback on the right. Switching versions preserves playback time. The two plays share a start time and have different event timing. V0.7 through V0.9 show exported trajectories. Open Coach review to add notes and drawings.
 
-## 两段各 357 帧的实测结果
+## Measured results
 
-每段均为 11.9 秒、30 fps、1280 × 588。每次从片段首帧开始，清空追踪器状态。保留对应版本的阈值和规则，使用同一份 YOLO11n 权重。表中足球检出帧按每帧至少一个实际检测结果统计。V0.5 起只统计通过足球追踪器筛选的实际检测，预测单列。
+Both clips contain 357 frames at 30 fps, or 11.9 seconds, at 1280 × 588. Each run starts with empty tracking state and uses the same YOLO11n weights. Each version retains its own thresholds and rules. Direct detections count frames with at least one accepted ball box. Starting with V0.5, the tracker selects at most one ball and reports estimates separately.
 
-| 版本 | Git 提交 | 原片检出帧 | 新片检出帧 | 该阶段的其他输出，原片 → 新片 |
+| Version | Revision | Free kick detections | Cutback detections | Other results, free kick → cutback |
 | --- | --- | ---: | ---: | --- |
-| V0.1 基础检测 | `3b6567b` | 174 | 60 | 人员框 5,068 → 5,605 |
-| V0.2 草地过滤 | `009ac8a` | 153 | 55 | 人员框 4,018 → 4,106 |
-| V0.3 球员追踪 | `7e6d346` | 201 | 77 | 临时编号 61 → 44 |
-| V0.4 球队分类 | `548e045` | 201 | 77 | 同时检出两队 355 → 355 帧 |
-| V0.5 足球追踪 | `b545319` | 140 | 44 | 预测 82 → 25 帧，无输出 135 → 288 帧 |
-| V0.6 禁区投影 | `1b57822` | 140 | 44 | 有效投影 2,843 → 1,837 个，其中足球 100 → 0 个 |
-| V0.7 轨迹和热力图 | `9badb71` | 140 | 44 | A 队样本 997 → 421，B 队样本 1,655 → 1,136 |
-| V0.8 网页分析 | `2d7d91e` | 140 | 44 | 两次网页分析的检测结果均与对应的 V0.5 CSV 一致 |
-| V0.9 战术复盘 | `df2ed14` | 140 | 44 | 两次复盘的投影坐标均与对应的 V0.6 CSV 一致 |
+| V0.1 Detection | `3b6567b` | 174 | 60 | Person boxes 5,068 → 5,605 |
+| V0.2 Grass filter | `009ac8a` | 153 | 55 | Person boxes 4,018 → 4,106 |
+| V0.3 Player tracking | `7e6d346` | 201 | 77 | Temporary IDs 61 → 44 |
+| V0.4 Team classification | `548e045` | 201 | 77 | Both teams visible in 355 → 355 frames |
+| V0.5 Ball tracking | `b545319` | 140 | 44 | Estimated 82 → 25, missing 135 → 288 |
+| V0.6 Pitch projection | `1b57822` | 140 | 44 | Valid positions 2,843 → 1,837, including 100 → 0 balls |
+| V0.7 Trails and heatmaps | `9badb71` | 140 | 44 | Team A samples 997 → 421, Team B samples 1,655 → 1,136 |
+| V0.8 Web analysis | `2d7d91e` | 140 | 44 | Each detection CSV matched its V0.5 counterpart |
+| V0.9 Coach review | `df2ed14` | 140 | 44 | Each position CSV matched its V0.6 counterpart |
 
-### 单独检查取景的影响
+### Controlling for framing
 
-将新片同一时段另做一次全景输入，保留 16:9 画面并缩放到 1280 × 720。V0.5 结果如下。
+For the cutback, the same V0.5 tracker also processed the original 16:9 framing at 1280 × 720 for the same interval.
 
-| 输入 | 直接检出 | 预测 | 无输出 | 直接检出帧占比 |
+| Input | Detected | Estimated | Missing | Direct coverage |
 | --- | ---: | ---: | ---: | ---: |
-| 原片禁区镜头 | 140 | 82 | 135 | 39.2% |
-| 新片全景 | 7 | 23 | 327 | 2.0% |
-| 新片裁切至进攻区域 | 44 | 25 | 288 | 12.3% |
+| Free kick | 140 | 82 | 135 | 39.2% |
+| Cutback, wide view | 7 | 23 | 327 | 2.0% |
+| Cutback, cropped attack | 44 | 25 | 288 | 12.3% |
 
-裁切后足球在画面中更大。这个回合直接检出帧数增至全景的 6.3 倍。裁切也移除了部分人员，且改变了缩放比例。两次不同进攻还存在运动、遮挡、球衣和镜头差异，无法用这两段录像推断模型在其他比赛的表现。
+The crop made the ball larger and produced 6.3 times as many directly detected frames on this play. It also changed the scaling and removed some players. Differences in motion, occlusion, kits and camera position limit comparisons between the two plays.
 
-### 如何解读差异
+### Interpreting the counts
 
-- 原 V0.7 存档先追踪整段视频，再截取 74.7–86.6 秒，保留了此前的追踪状态，直接检出 146 帧。本次对比对两段截好的视频分别从零追踪，原片得到 140 帧。存档、原片和原批注均保留。
-- 新片的 44 个实际检测和 25 个预测都落在标定的禁区范围外。V0.6 只保留范围内的有效坐标，足球投影计数包含检测和预测。即使视频中有球框，板上也可能只有人员。
-- 两组都沿用红白两队、黑衣裁判和蓝衣门将配置。新片中裁判和门将都穿黄色，可能被归为未知或误分。两队同时出现的帧数不能衡量分队准确率。临时编号数也不等于真实球员人数。
-- V0.6 和 V0.7 读取前一阶段输出。V0.8 和 V0.9 各自运行网页分析流程，沿用 V0.5 的追踪逻辑。相同的检出帧数符合预期。没有逐帧人工真值，无法据此报告准确率、召回率或追踪身份准确性。
+- The V0.7 archive used the full source before extracting 74.7–86.6 seconds. The tracker carried state into the clip and produced 146 detections. Starting at frame zero of the excerpt produced 140. The archive and its annotations remain separate.
+- All 44 detections and 25 estimates in the cutback fell outside the calibrated penalty area. The board only displays valid positions in the box. Both detected and estimated balls count toward mapped positions.
+- Both runs used red and white kits, a black referee kit and a blue goalkeeper kit. The officials and goalkeeper in the cutback wear yellow. Their roles may be unknown or incorrect. Temporary IDs can change, and the presence of both team labels cannot establish classification accuracy.
+- V0.6 and V0.7 read outputs from earlier stages. The V0.8 and V0.9 web workers ran independently with the V0.5 tracker. Repeated detection counts are expected. Both clips lack complete frame-level labels for accuracy, recall and identity validation.
 
 ## Reproduce the runs
 

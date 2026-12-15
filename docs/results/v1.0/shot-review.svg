@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 466" width="1200" height="466"
+ role="img" aria-labelledby="title desc">
+<title id="title">PitchInsight | Right-wing cutback</title>
+<desc id="desc">Team positions and the ball at six seconds. V0.9 missed 20 of 20 frames. V1.0 had 12 direct hits, 7 estimated hits and 1 outside tolerance.</desc>
+<rect width="1200" height="466" rx="20" fill="#0d1a30"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#f6f9ff">
+<text x="36" y="46" font-size="17" font-weight="bold" letter-spacing="2.3" fill="#83baff">PITCHINSIGHT    /    V1.0</text>
+<text x="36" y="91" font-size="34" font-weight="bold">Right-wing cutback</text>
+<text x="566" y="87" text-anchor="end" font-size="20" fill="#d5def1">6.00 s</text>
+<g transform="translate(36 119) scale(.89)">
+<rect width="600" height="336" rx="14" fill="#095549"/>
+<path stroke="#0c6252" stroke-width="75" d="M112.5 0v336 M262.5 0v336 M412.5 0v336 M562.5 0v336"/>
+<path fill="none" stroke="#aed9cd" stroke-width="2" d="M0 36H600 M17.76 36V267H582.24V36 M171.76 36V113H428.24V36 M248.76 36V10H351.24V36 M197.62 267A128.1 128.1 0 0 0 402.38 267"/>
+<circle cx="300" cy="190" r="3.5" fill="#cbe9d9"/>
+<circle cx="560.41" cy="186.99" r="10" fill="#56d6ff" stroke="white" stroke-width="2"/>
+<circle cx="378.83" cy="238.84" r="10" fill="#56d6ff" stroke="white" stroke-width="2"/>
+<circle cx="280.01" cy="235.20" r="10" fill="#56d6ff" stroke="white" stroke-width="2"/>
+<circle cx="355.26" cy="249.56" r="10" fill="#56d6ff" stroke="white" stroke-width="2"/>
+<circle cx="384.14" cy="219.50" r="10" fill="#ff6467" stroke="white" stroke-width="2"/>
+<circle cx="351.72" cy="151.45" r="8" fill="#ffdf63" stroke="white" stroke-width="2"/>
+</g>
+<g font-size="17" fill="#cbd8ed">
+<circle cx="45" cy="440" r="7" fill="#ff6467"/><text x="61" y="446">Team A</text>
+<circle cx="168" cy="440" r="7" fill="#56d6ff"/><text x="184" y="446">Team B</text>
+<circle cx="290" cy="440" r="7" fill="#ffdf63"/><text x="306" y="446">Ball</text>
+<text x="570" y="446" text-anchor="end">Ground projection</text>
+</g>
+<path stroke="#32415b" d="M600 32V434"/>
+<text x="634" y="46" font-size="17" letter-spacing="2" font-weight="bold" fill="#83baff">SHOT REVIEW    /    5.60–6.23 s</text>
+<text x="634" y="120" font-size="62" font-weight="bold">19 / 20</text>
+<text x="634" y="155" font-size="21" fill="#cbd8ed">frames within 15 px of the marked ball center</text>
+<g font-size="19" font-weight="bold">
+<text x="634" y="219">V0.9</text><text x="634" y="279">V1.0</text>
+</g>
+<rect x="704" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="727" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="750" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="773" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="796" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="819" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="842" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="865" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="888" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="911" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="934" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="957" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="980" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1003" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1026" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1049" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1072" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1095" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1118" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="1141" y="194" width="19" height="36" rx="4" fill="#384860"/>
+<rect x="704" y="254" width="19" height="36" rx="4" fill="#ff817d"/>
+<rect x="727" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="750" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="773" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="796" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="819" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="842" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="865" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="888" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="911" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="934" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="957" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="980" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="1003" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="1026" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="1049" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="1072" y="254" width="19" height="36" rx="4" fill="#ffc95f"/>
+<rect x="1095" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="1118" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="1141" y="254" width="19" height="36" rx="4" fill="#48dfbd"/>
+<rect x="634" y="332" width="15" height="15" rx="3" fill="#48dfbd"/><text x="659" y="346" font-size="19">12 direct hits</text>
+<rect x="910" y="332" width="15" height="15" rx="3" fill="#ffc95f"/><text x="935" y="346" font-size="19">7 estimated hits</text>
+<rect x="634" y="367" width="15" height="15" rx="3" fill="#ff817d"/><text x="659" y="381" font-size="19">1 outside tolerance</text>
+<rect x="910" y="367" width="15" height="15" rx="3" fill="#384860"/><text x="935" y="381" font-size="19">No output</text>
+<text x="634" y="442" font-size="17" fill="#b7c6df">One mark per frame. Sample from one development clip.</text>
+</g></svg>

@@ -126,16 +126,6 @@ nav {
   width: 22px;
   height: 22px;
 }
-.links button {
-  padding-right: 26px;
-}
-.links b {
-  display: none;
-}
-.links a {
-  border-left: 1px solid #cad2e0;
-  padding-left: 26px;
-}
 .links a svg {
   fill: currentColor;
 }
@@ -700,17 +690,6 @@ video {
   }
   .links span {
     display: none;
-  }
-  .links b {
-    display: inline;
-    font-size: 14px;
-  }
-  .links button {
-    padding-right: 13px;
-    gap: 6px;
-  }
-  .links a {
-    padding-left: 13px;
   }
   .links svg {
     width: 19px;

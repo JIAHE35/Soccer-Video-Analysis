@@ -1,8 +1,7 @@
 # Version History
 
-This directory preserves the development story of Soccer Video Analysis. Each
-version document is a snapshot of one milestone rather than a replacement for
-the previous README.
+Each version record describes a milestone in the development of PitchInsight.
+The Git references identify the historical code used for the experiments.
 
 See [the two-clip comparison](../input-comparison.md) for a separate rerun of
 V0.1–V0.9 with a common duration and fresh tracker state on both inputs. The
@@ -13,13 +12,13 @@ records below retain their original measurements and command defaults.
 | [V0.1](v0.1.md) | Complete | Baseline YOLO detection | `3b6567b` |
 | [V0.2](v0.2.md) | Complete | Grass-field filtering and tuned thresholds | `155f1d3`, `009ac8a` |
 | [V0.3](v0.3.md) | Complete | ByteTrack IDs for people | `7e6d346` |
-| [V0.4](v0.4.md) | Complete | Team, goalkeeper, and referee classification | V0.4 implementation commit |
-| [V0.5](v0.5.md) | Complete | Single-ball association and short-gap prediction | V0.5 implementation commit |
-| [V0.6](v0.6.md) | Implemented, local experiment | Manual keyframe homography for a restricted penalty-area clip | V0.6 implementation commit |
-| [V0.7](v0.7.md) | Implemented, local experiment | Local track fragments, team position heatmaps, and data-quality statistics | V0.7 implementation commit |
-| [V0.8](v0.8.md) | Implemented, local web app | Upload a clip, run YOLO, review results and export data | V0.8 implementation commit |
-| [V0.9](v0.9.md) | Implemented, local web app | Synchronized video and board, timeline markers and coach annotations | `codex/v0.9-review` |
-| [V1.0](v1.0.md) | Implemented, local web app | Small-ball tracking and automatic right penalty-area calibration on two clips | `codex/v1.0-tracking-calibration` |
+| [V0.4](v0.4.md) | Complete | Team, goalkeeper, and referee classification | `548e045` |
+| [V0.5](v0.5.md) | Complete | Single-ball association and short-gap prediction | `b545319` |
+| [V0.6](v0.6.md) | Implemented, local experiment | Manual keyframe homography for a restricted penalty-area clip | `1b57822` |
+| [V0.7](v0.7.md) | Implemented, local experiment | Local track fragments, team position heatmaps, and data-quality statistics | `9badb71` |
+| [V0.8](v0.8.md) | Implemented, local web app | Upload a clip, run YOLO, review results and export data | `2d7d91e` |
+| [V0.9](v0.9.md) | Implemented, local web app | Synchronized video and board, timeline markers and coach annotations | `d4ed22e` |
+| [V1.0](v1.0.md) | Implemented, local web app | Small-ball tracking and automatic right penalty-area calibration on two clips | `0d81012` |
 
 ## Development path
 
