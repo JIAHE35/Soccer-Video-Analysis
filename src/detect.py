@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 if __package__:
     from .ball_tracker import BallCandidate, BallTrackResult, BallTracker
@@ -294,6 +294,7 @@ def detect_video(
     referee_color: str = "black",
     team_a_goalkeeper_color: str | None = None,
     team_b_goalkeeper_color: str | None = "blue",
+    on_frame: Callable[[int], None] | None = None,
 ) -> Path:
     """Track and classify field people, detect balls, and write video and CSV."""
 
@@ -525,6 +526,8 @@ def detect_video(
 
             writer.write(frame)
             frames_written += 1
+            if on_frame is not None:
+                on_frame(frames_written)
     finally:
         if writer is not None:
             writer.release()

@@ -1,9 +1,48 @@
-# Soccer Video Analysis
+# PitchInsight · Soccer Video Analysis
 
-Version 0.7 adds short local trajectories, two-team observed-position heatmaps,
-and data-quality statistics to the V0.6 manually calibrated 11.9-second clip.
-It reuses existing detection and mapping CSVs without rerunning YOLO. This is
-an exploratory right-penalty-area experiment, not full-match tactical analysis.
+**V0.8** brings match review to a local, bilingual web app. Drop in a short clip,
+choose two kit colors and replay the footage with player IDs and ball tracking.
+Compare each team's observed positions, inspect tracking gaps and download the
+underlying detections. The included sample works without match footage or model weights.
+
+[中文使用说明](docs/versions/v0.8.md#中文使用说明) · [How to read the results](docs/versions/v0.8.md#reading-a-report) · [Engineering history](docs/versions/README.md)
+
+![PitchInsight upload screen and analysis library](docs/images/pitchinsight-v08.png)
+
+## Run V0.8 locally
+
+Use Python 3.12, Node.js 22.13+ and FFmpeg with ffprobe and libx264 on your PATH.
+From the repository root on macOS or Linux, run the following once.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-web.txt
+npm ci --prefix web
+npm run build --prefix web
+```
+
+Start the server with `./Start-PitchInsight.command` or `.venv/bin/python -m src.web`.
+Open [PitchInsight](http://127.0.0.1:8000) and choose **View report** to try
+the archived 11.9-second experiment. Switch between English and Chinese in the header.
+
+For a new analysis choose a single continuous shot (MP4, MOV or WebM, up to
+250 MB and 3 minutes). The first run downloads YOLO11n unless `yolo11n.pt` already
+exists in the project root. Longer clips can take several minutes on CPU.
+Only run the service locally with trusted clips. Derived replays and reports
+remain on this machine until you remove them from the library.
+
+## What the maps mean
+
+Ordinary clips show where players appeared **in the camera frame**. The original
+calibrated clip also gets the V0.6 pitch projection, V0.7 trajectory replay and
+right-penalty-area maps. The app verifies both file fingerprints before applying
+that calibration. Heatmaps count observed person-seconds. Camera motion, lost
+detections and changes of tracking ID limit interpretation.
+
+![V0.7 archived positions in the V0.8 Chinese interface](docs/images/heatmaps-v08.png)
+
+See [V0.8 documentation](docs/versions/v0.8.md) for export formats, model
+limitations, privacy, local sample playback and tests.
 
 ## Version history
 
@@ -19,10 +58,9 @@ erase the reasoning, parameters, results, and limitations of earlier versions.
 | V0.5 | Complete | Ball association and short-gap prediction | [V0.5 README](docs/versions/v0.5.md) |
 | V0.6 | Implemented, local experiment | Keyframe homography and restricted 2D pitch mapping | [V0.6 README](docs/versions/v0.6.md) |
 | V0.7 | Implemented, local experiment | Local track fragments, observed-position heatmaps, and quality summary | [V0.7 README](docs/versions/v0.7.md) |
+| V0.8 | Implemented, local web app | Video upload, tracking, replay, heatmaps and exports | [V0.8 README](docs/versions/v0.8.md) |
 
-The complete milestone index is available in
-[docs/versions/README.md](docs/versions/README.md). The root README describes
-the latest implemented version only.
+[All version records](docs/versions/README.md) are preserved. The commands below document the optional V0.5–V0.7 research pipeline.
 
 ## Project Reports
 
@@ -32,7 +70,7 @@ LaTeX source: [English report](docs/paper/soccer_project_report_en.tex) and
 October 3, 2026 experiment snapshot, including results, formulas, heatmap data,
 and limitations. These source-only reports have not been compilation-verified.
 
-## Setup
+## Optional CLI setup
 
 ```bash
 python3 -m venv .venv

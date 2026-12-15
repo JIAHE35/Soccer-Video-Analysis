@@ -1,0 +1,258 @@
+"""Local-only V0.8 API. Start one Uvicorn process with python -m src.web."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
+import json
+import logging
+from pathlib import Path
+import shutil
+import threading
+import time
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from filelock import FileLock
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from . import web_analysis as pipeline
+from .map_pitch import file_hash
+from .team_classifier import SUPPORTED_KIT_COLORS
+
+ROOT = pipeline.ROOT
+LIMIT = 250_000_000
+KITS = SUPPORTED_KIT_COLORS - {"black"}  # The V0.5 classifier reserves black for the referee.
+ALLOWED_FILES = {
+    "video.mp4",
+    "poster.jpg",
+    "report.json",
+    "detections.csv",
+    "positions.csv",
+    "v07_team_heatmaps.png",
+    "v07_summary.json",
+}
+SAMPLE = ROOT / "config/v07_sample.json"
+SAMPLE_MOVIE = ROOT / "outputs/v07_local_trajectories.mp4"
+SAMPLE_HASH = "c65eef0d8c4461764dfd962b9f01b74e6929610ba7df208050b1559cc6846230"
+LOG = logging.getLogger("uvicorn.error")
+
+
+class Library:
+    """A single inference slot keeps CPU/GPU memory bounded. Keep only finished jobs on disk."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.lock = threading.Lock()
+        self.active = None
+        self.cancel = threading.Event()
+        self.jobs = {}
+        for folder in root.iterdir():
+            if len(folder.name) != 32 or not all(c in "0123456789abcdef" for c in folder.name):
+                continue
+            if folder.is_symlink() or not folder.is_dir():
+                continue
+            manifest = folder / "job.json"
+            if manifest.is_file():
+                self.jobs[folder.name] = json.loads(manifest.read_text(encoding="utf-8"))
+            elif (folder / ".pending").exists():
+                shutil.rmtree(folder)  # Interrupted upload or inference from a previous run.
+        info = json.loads(SAMPLE.read_text())
+        media = SAMPLE_MOVIE.is_file() and file_hash(SAMPLE_MOVIE) == SAMPLE_HASH
+        self.jobs["sample"] = dict(
+            id="sample",
+            name="Penalty area review",
+            status="complete",
+            created=0,
+            progress=100,
+            frames=info["frames"],
+            fps=info["fps"],
+            video=media,
+            space="pitch",
+        )
+
+    def reserve(self, name: str) -> str:
+        with self.lock:
+            if self.active:
+                raise HTTPException(409, "busy")
+            key = uuid4().hex
+            folder = self.root / key
+            folder.mkdir(mode=0o700)
+            (folder / ".pending").touch()
+            self.cancel.clear()
+            self.active = key
+            self.jobs[key] = dict(
+                id=key, name=name, created=time.time(), status="uploading", progress=0
+            )
+            return key
+
+    def discard(self, key):
+        with self.lock:
+            shutil.rmtree(self.root / key, ignore_errors=True)
+            self.jobs.pop(key, None)
+            if self.active == key:
+                self.active = None
+
+    def analyze(self, key, a, b):
+        folder = self.root / key
+
+        def progress(status, value):
+            if self.cancel.is_set():
+                raise pipeline.AnalysisError("cancelled")
+            with self.lock:
+                self.jobs[key].update(status=status, progress=value)
+
+        try:
+            result = pipeline.run(folder, a, b, progress)
+            (folder / "source").unlink(missing_ok=True)
+            with self.lock:
+                if self.cancel.is_set():
+                    raise pipeline.AnalysisError("cancelled")
+                done = dict(
+                    self.jobs[key],
+                    status="complete",
+                    progress=100,
+                    video=True,
+                    frames=result["frames"],
+                    fps=result["fps"],
+                    space=result["space"],
+                )
+                tmp = folder / ".manifest"
+                tmp.write_text(json.dumps(done), encoding="utf-8")
+                tmp.replace(folder / "job.json")
+                self.jobs[key] = done
+                self.active = None
+            return
+        except pipeline.AnalysisError as exc:
+            reason = str(exc)
+        except FileNotFoundError:
+            reason = "dependencies"
+            LOG.exception("Missing analysis dependency")
+        except Exception:
+            reason = "failed"
+            LOG.exception("Analysis failed for %s", key)
+        shutil.rmtree(folder, ignore_errors=True)
+        with self.lock:
+            if self.cancel.is_set():
+                self.jobs.pop(key, None)
+            else:
+                self.jobs[key].update(status="failed", error=reason)
+            self.active = None
+
+
+def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app):
+        root.parent.mkdir(parents=True, exist_ok=True)
+        # A second launch must never reclaim an in-flight upload as stale.
+        with FileLock(root.with_suffix(".lock"), timeout=0):
+            library = Library(root)
+            app.state.library = library
+            try:
+                yield
+            finally:
+                library.cancel.set()
+                library.pool.shutdown(wait=True)
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+
+    @app.middleware("http")
+    async def local_only(request, call_next):
+        if request.headers.get("sec-fetch-site") == "cross-site" and request.url.path.startswith(
+            "/api/"
+        ):
+            return Response(status_code=403)
+        if request.method not in {"GET", "HEAD"} and request.headers.get("x-pitchinsight") != "1":
+            return Response(status_code=403)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'"
+        )
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/api/jobs")
+    def jobs():
+        lib = app.state.library
+        with lib.lock:
+            return sorted([j.copy() for j in lib.jobs.values()], key=lambda j: -j["created"])
+
+    @app.post("/api/jobs", status_code=202)
+    async def upload(request: Request, name: str, a: str = "red", b: str = "white"):
+        lib = app.state.library
+        if not 1 <= len(name) <= 200 or Path(name).suffix.lower() not in {".mp4", ".mov", ".webm"}:
+            raise HTTPException(415, "format")
+        if a not in KITS or b not in KITS or a == b:
+            raise HTTPException(422, "kits")
+        if request.headers.get("content-type") != "application/octet-stream":
+            raise HTTPException(415, "format")
+        if int(request.headers.get("content-length", 0)) > LIMIT:
+            raise HTTPException(413, "size")
+        key = lib.reserve(name)
+        try:
+            size = 0
+            with (root / key / "source").open("xb") as output:
+                async for block in request.stream():
+                    size += len(block)
+                    if size > LIMIT:
+                        raise HTTPException(413, "size")
+                    if lib.cancel.is_set():
+                        raise HTTPException(409, "cancelled")
+                    output.write(block)
+            if not size:
+                raise HTTPException(400, "invalid")
+            lib.pool.submit(lib.analyze, key, a, b)
+        except BaseException:
+            lib.discard(key)
+            raise
+        return {"id": key}
+
+    @app.delete("/api/jobs/{key}", status_code=204)
+    def remove(key: str):
+        lib = app.state.library
+        with lib.lock:
+            if key not in lib.jobs or key == "sample":
+                raise HTTPException(404, "missing")
+            if key == lib.active:
+                lib.cancel.set()
+                lib.jobs[key]["status"] = "stopping"
+                return Response(status_code=202)
+        lib.discard(key)
+        return Response(status_code=204)
+
+    @app.get("/api/jobs/{key}/{filename}")
+    def artifact(key: str, filename: str):
+        lib = app.state.library
+        with lib.lock:
+            job = lib.jobs.get(key)
+            if not job or job["status"] != "complete" or filename not in ALLOWED_FILES:
+                raise HTTPException(404, "missing")
+        if key == "sample":
+            if filename == "report.json":
+                return FileResponse(SAMPLE, media_type="application/json")
+            if filename == "video.mp4" and job["video"]:
+                return FileResponse(SAMPLE_MOVIE, media_type="video/mp4")
+            raise HTTPException(404, "missing")
+        path = root / key / filename
+        if not path.is_file():
+            raise HTTPException(404, "missing")
+        return FileResponse(path)
+
+    app.mount("/", StaticFiles(directory=ROOT / "web/dist", html=True, check_dir=False))
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    import uvicorn
+
+    if not (ROOT / "web/dist/index.html").is_file():
+        raise SystemExit("Build the UI first: npm ci --prefix web && npm run build --prefix web")
+    uvicorn.run(app, host="127.0.0.1", port=8000, access_log=False)

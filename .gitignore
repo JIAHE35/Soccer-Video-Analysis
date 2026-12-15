@@ -10,3 +10,10 @@ outputs/
 
 # Downloaded model weights
 *.pt
+
+# V0.8 local web workspace
+web/node_modules/
+web/dist/
+.web-data/
+.env
+*.pt.*
