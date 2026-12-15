@@ -57,3 +57,44 @@ export function changeMoment(review: Review, moment: Moment, remove: boolean): R
   if (!remove) moments.push(moment);
   return { revision: review.revision, moments: moments.sort((a, b) => a.frame - b.frame) };
 }
+
+export type Corner = [number, number];
+export type Key = { frame: number; projected_roi: Corner[] };
+
+// Interpolate the image corners just like PitchCalibration.matrix_at, then
+// project nominal pitch coordinates through the unit square's homography.
+export function pitchOverlay(keys: Key[], frame: number): string[] {
+  const end = keys.findIndex((key) => key.frame >= frame);
+  if (end < 0 || frame < keys[0].frame) return [];
+  const a = keys[Math.max(0, end - 1)],
+    b = keys[end];
+  const t = (frame - a.frame) / Math.max(1, b.frame - a.frame);
+  const [p, q, r, s] = a.projected_roi.map((p, i) =>
+    p.map((n, j) => n + t * (b.projected_roi[i][j] - n)),
+  );
+  const u = q[0] - r[0],
+    v = s[0] - r[0],
+    z = p[0] - q[0] + r[0] - s[0];
+  const U = q[1] - r[1],
+    V = s[1] - r[1],
+    Z = p[1] - q[1] + r[1] - s[1];
+  const determinant = u * V - v * U;
+  if (Math.abs(determinant) < 1e-6) return [];
+  const g = (z * V - v * Z) / determinant,
+    h = (u * Z - z * U) / determinant;
+  const at = (x: number, y: number) => {
+    const ax = (x - 88.5) / 16.5,
+      ay = (y - 13.84) / 40.32;
+    const d = 1 + g * ax + h * ay;
+    return p.map((n, i) => (n + (q[i] * (1 + g) - n) * ax + (s[i] * (1 + h) - n) * ay) / d).join(",");
+  };
+  const start = Math.acos(-5.5 / 9.15);
+  return [
+    [p, q, r, s, p].map((pt) => pt.join(",")).join(" "),
+    [at(105, 24.84), at(99.5, 24.84), at(99.5, 43.16), at(105, 43.16)].join(" "),
+    Array.from({ length: 41 }, (_, i) => {
+      const angle = start + ((2 * Math.PI - 2 * start) * i) / 40;
+      return at(94 + 9.15 * Math.cos(angle), 34 + 9.15 * Math.sin(angle));
+    }).join(" "),
+  ];
+}

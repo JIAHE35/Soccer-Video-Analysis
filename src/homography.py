@@ -1,4 +1,4 @@
-"""Manual, time-bounded pitch calibration for a single continuous shot."""
+"""Manual or automatic time-bounded pitch calibration for a continuous shot."""
 
 from __future__ import annotations
 
@@ -100,6 +100,19 @@ class PitchCalibration:
         self.projected_references = []
         self.reprojection_errors = []
         for item in self.keyframes:
+            if config.get("method") == "automatic":
+                # These are projected model corners. Unlike clicked landmarks,
+                # some may be out of shot. Never report their fit as measured error.
+                corners = np.asarray(item["projected_roi"], float)
+                if (corners.shape != (4, 2) or not np.isfinite(corners).all()
+                        or np.max(np.abs(corners)) > 4 * max(self.image_size)
+                        or not cv2.isContourConvex(corners.astype(np.float32))
+                        or cv2.contourArea(corners.astype(np.float32)) < 1
+                        or not .35 <= item["support"] <= 1):
+                    raise ValueError("Invalid automatic pitch projection")
+                self.matrices.append(fit_homography(corners, self.roi))
+                self.projected_references.append(corners)
+                continue
             names = list(item["points"])
             if any(name not in LANDMARKS for name in names):
                 raise ValueError("Unknown pitch landmark")

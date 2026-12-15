@@ -1,4 +1,4 @@
-"""V0.9 video jobs. Work only in a fresh, server-owned job directory."""
+"""V1.0 video jobs. Work only in a fresh, server-owned job directory."""
 
 from collections import Counter
 import csv
@@ -11,7 +11,7 @@ from typing import Callable
 
 import cv2
 
-from . import analytics, detect, map_pitch
+from . import analytics, auto_pitch, detect, map_pitch, small_ball
 from .homography import PitchCalibration
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -178,7 +178,7 @@ def summarize(csv_path: Path, size: tuple[int, int, int]) -> dict:
                 cells[team][min(31, max(0, int(x * 32))), min(17, max(0, int(y * 18)))] += 1
 
     return {
-        "version": "0.9",
+        "version": "1.0",
         "frames": frames,
         "fps": FPS,
         "width": width,
@@ -199,16 +199,26 @@ def run(folder: Path, team_a: str, team_b: str, progress: Progress) -> dict:
     source = folder / "source"
     progress("preparing", 2)
     probe(source)
-    config = calibration_for(source)
+    known = map_pitch.file_hash(source) in (CLIP_HASH, NEW_CLIP_HASH)
     with tempfile.TemporaryDirectory(dir=folder) as scratch:
         work = Path(scratch)
         clip = work / "clip.mp4"
-        if config:
+        if known:
             source.replace(clip)
         else:
             transcode(source, clip, normalize=True)
         size = video_shape(clip)
-        progress("tracking", 6)
+        progress("calibrating", 4)
+        automatic = auto_pitch.auto_calibrate(
+            clip, lambda i: progress("calibrating", 4 + 5 * i // size[2])
+        )
+        if automatic:
+            config = folder / "calibration.json"
+            config.write_text(json.dumps(automatic, indent=2))
+        else:
+            config = calibration_for(clip) if known else None
+        calibration = PitchCalibration.load(config) if config else None
+        progress("tracking", 10)
         capture = cv2.VideoCapture(str(clip))
         try:
             ok, first = capture.read()
@@ -222,23 +232,37 @@ def run(folder: Path, team_a: str, team_b: str, progress: Progress) -> dict:
 
         raw = work / "marked.mp4"
         detections = folder / "detections.csv"
-        keeper = "blue" if config and (team_a, team_b) == ("red", "white") else None
+        keeper = "blue" if known and (team_a, team_b) == ("red", "white") else None
+        model_path = str(ROOT / "yolo11n.pt")
+
+        def ball_progress(n):
+            if n <= size[2]:
+                progress("tracking", 10 + 44 * n // size[2])
+            else:
+                progress("searching", 54 + 9 * (n - size[2]) // size[2])
+
+        ball_path = small_ball.track_video(clip, model_path, calibration, ball_progress)
         detect.detect_video(
             clip,
             raw,
             detections,
-            model_path=str(ROOT / "yolo11n.pt"),
+            model_path=model_path,
+            ball_path=ball_path,
             team_a_color=team_a,
             team_b_color=team_b,
             team_b_goalkeeper_color=keeper,
-            on_frame=lambda n: progress("tracking", min(90, 6 + 84 * n // size[2])),
+            on_frame=lambda n: progress("tracking", min(90, 63 + 27 * n // size[2])),
         )
         if video_shape(raw) != size:
             raise AnalysisError("incomplete")
         result = summarize(detections, size)
         result["kits"] = [team_a, team_b]
         result["goalkeeper_b"] = keeper
-        if config:
+        result["calibration"] = {
+            "method": "automatic" if automatic else "reference" if config else "camera",
+            "keyframes": len(calibration.frames) if calibration else 0,
+        }
+        if config and (result["roles"] or sum(result["ball"][k] for k in ("detected", "predicted"))):
             progress("mapping", 91)
             map_pitch.run(clip, detections, config, work / "mapping.mp4", offset=0)
             progress("heatmaps", 95)
@@ -250,6 +274,7 @@ def run(folder: Path, team_a: str, team_b: str, progress: Progress) -> dict:
                 ball=local["ball_frames"],
                 teams=local["teams"],
             )
+            (work / "mapping.json").replace(folder / "mapping.json")
             (work / "mapping.csv").replace(folder / "positions.csv")
             (folder / "v07_local_trajectories.mp4").replace(folder / "video.mp4")
         else:

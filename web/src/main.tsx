@@ -118,8 +118,8 @@ function Workspace() {
           </button>
         </div>
       )}
-      {route === "comparison" ? (
-        <Comparison />
+      {["comparison", "upgrade", "upgrade-original"].includes(route) ? (
+        <Comparison key={route} mode={route} />
       ) : route ? (
         selected?.status === "complete" ? (
           <Report key={selected.id} job={selected} onEditing={setEditing} />

@@ -10,7 +10,7 @@ import {
   FileVideo,
   CircleAlert,
 } from "lucide-react";
-import { active, fileURL, sample, validate, type Job, type Kit } from "./model";
+import { active, fileURL, isExample, sample, validate, type Job, type Kit } from "./model";
 import { colors, describe, kitName, Meta, Modal, title, useText } from "./common";
 
 export function UploadBox({ onSelect }: { onSelect: (file: File) => void }) {
@@ -199,7 +199,7 @@ export function Library({
   const t = useText();
   const [filter, setFilter] = useState(0);
   const shown = jobs
-    .filter((j) => j.id !== "archive" && (!filter || (filter === 2) === (j.id === sample)))
+    .filter((j) => j.id !== "archive" && (!filter || (filter === 2) === isExample(j)))
     .sort((a, b) => Number(b.id === sample) - Number(a.id === sample));
   return (
     <section className="library">
@@ -214,7 +214,7 @@ export function Library({
         </div>
       </div>
       {shown.map((j) => {
-        const demo = j.id === sample,
+        const demo = isExample(j),
           failed = j.status === "failed";
         return (
           <article key={j.id} className="row">
@@ -229,7 +229,7 @@ export function Library({
               <div className="description">
                 <div className="name">
                   <bdi>{title(j, t)}</bdi>
-                  {demo && <span className="tag">{t("Sample", "示例")}</span>}
+                  {demo && <span className="tag">{t("V1.0 sample", "V1.0 示例")}</span>}
                 </div>
                 <Meta job={j} />
                 {active(j) && (

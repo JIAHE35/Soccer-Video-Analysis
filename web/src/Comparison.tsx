@@ -17,7 +17,36 @@ type Metrics = {
   mapped_ball: number;
   team_samples: number[];
 };
+type Clip = "original" | "replacement";
+type Check = {
+  checked: number;
+  detected_hits: number;
+  predicted_hits: number;
+  off_target: number;
+  missing: number;
+};
+type Counts = {
+  detected: number;
+  predicted: number;
+  missing: number;
+  mapped_detected: number;
+  mapped_predicted: number;
+  grid: Check;
+  shot?: Check;
+};
+type UpgradeData = {
+  v09: Counts;
+  v10: Counts;
+  alignment: {
+    median_px: number;
+    line_support_v09: number;
+    line_support_v10: number;
+    automatic_keyframes: number;
+    reference_keyframes: number;
+  };
+};
 type Results = {
+  upgrade: Record<Clip, UpgradeData> & { available: Clip[] };
   frames: number;
   fps: number;
   original: Metrics[];
@@ -27,6 +56,7 @@ type Results = {
 };
 
 function Pair({
+  clip,
   version,
   frames,
   fps,
@@ -34,6 +64,7 @@ function Pair({
   remember,
 }: {
   version: number;
+  clip?: Clip;
   frames: number;
   fps: number;
   start: number;
@@ -47,14 +78,22 @@ function Pair({
     frames,
   );
   useEffect(() => remember(frame), [frame, remember]);
-  const url = "/api/comparison/" + version + ".mp4";
+  const url = clip ? "/api/upgrade/" + clip + ".mp4" : "/api/comparison/" + version + ".mp4";
   return (
     <>
       <div className="pair-head">
-        <strong>{t("Original · Penalty area", "原片 · 禁区站位")}</strong>
-        <strong>{t("New · Cutback & shot", "新片 · 回传与射门")}</strong>
+        <strong>
+          {clip
+            ? t("V0.9 · Baseline", "V0.9 · 原算法")
+            : t("Original · Penalty area", "原片 · 禁区站位")}
+        </strong>
+        <strong>
+          {clip
+            ? t("V1.0 · Small ball tracking", "V1.0 · 小目标追踪")
+            : t("New · Cutback & shot", "新片 · 回传与射门")}
+        </strong>
       </div>
-      <div className="pair-stage" style={{ aspectRatio: version < 6 ? "1920/442" : "1920/314" }}>
+      <div className="pair-stage" style={{ aspectRatio: clip || version < 6 ? "1920/442" : "1920/314" }}>
         <video
           ref={video}
           playsInline
@@ -96,7 +135,7 @@ function Pair({
         </span>
         <a
           href={url}
-          download={"PitchInsight-V0." + version + ".mp4"}
+          download={clip ? "PitchInsight-V1.0-" + clip + ".mp4" : "PitchInsight-V0." + version + ".mp4"}
           aria-label={t("Download paired replay", "下载对比回放")}
           title={t("Download paired replay", "下载对比回放")}
         >
@@ -110,7 +149,150 @@ function Pair({
   );
 }
 
-export function Comparison() {
+function Upgrade({ result, initial }: { result: Results; initial: Clip }) {
+  const t = useText();
+  const [clip, setClip] = useState<Clip>(initial);
+  const [start, setStart] = useState(180);
+  const last = useRef(180);
+  const { v09: a, v10: b, alignment: c } = result.upgrade[clip];
+  const rows: [string, number, number][] = [
+    [t("Detected ball frames", "足球直接检出帧数"), a.detected, b.detected],
+    [t("Estimated frames", "短时推算帧数"), a.predicted, b.predicted],
+    [t("Missing frames", "无足球输出的帧数"), a.missing, b.missing],
+    [t("In-box detections", "禁区内足球直接检出"), a.mapped_detected, b.mapped_detected],
+    [t("In-box estimates", "禁区内足球推算"), a.mapped_predicted, b.mapped_predicted],
+    [
+      t("Spot checks · Hits including estimates", "抽查 · 命中（含推算）") + " / " + b.grid.checked,
+      a.grid.detected_hits + a.grid.predicted_hits,
+      b.grid.detected_hits + b.grid.predicted_hits,
+    ],
+    [
+      t("Spot checks · Direct hits", "抽查 · 直接检出且命中") + " / " + b.grid.checked,
+      a.grid.detected_hits,
+      b.grid.detected_hits,
+    ],
+    [t("Spot checks · Off target", "抽查 · 位置偏差超限"), a.grid.off_target, b.grid.off_target],
+  ];
+  if (a.shot && b.shot)
+    rows.push([
+      t("Shot · Direct hits", "射门 · 直接检出且命中") + " / " + b.shot.checked,
+      a.shot.detected_hits,
+      b.shot.detected_hits,
+    ]);
+  const sample = clip === "replacement" ? "#sample" : "#original";
+  return (
+    <section className="comparison">
+      <div className="line">
+        <a className="back" href={sample}>
+          <ArrowLeft size={18} />
+          {t("Coach review", "战术复盘")}
+        </a>
+        <a className="back" href="#comparison">
+          {t("V0.1–V0.9 archive", "V0.1–V0.9 历史对比")}
+        </a>
+      </div>
+      <h1>{t("V1.0 · Ball tracking and calibration", "V1.0 · 足球追踪与自动标定")}</h1>
+      <p className="note">
+        {t(
+          "One clip, two versions. Both start from frame one using the same weights.",
+          "同一片段、相同模型权重，两版都从首帧重新追踪。",
+        )}{" "}
+        · 357 {t("frames", "帧")} · 30 fps
+      </p>
+      <div className="version-picker clips">
+        {(["replacement", "original"] as const).map((key) => (
+          <button
+            key={key}
+            aria-pressed={clip === key}
+            onClick={() => {
+              setStart(last.current);
+              setClip(key);
+            }}
+          >
+            {key === "original"
+              ? t("Original · Free kick", "原片 · 禁区任意球")
+              : t("New · Cutback and shot", "新片 · 右路回传与射门")}
+          </button>
+        ))}
+      </div>
+      <div className="report pair-report">
+        {result.upgrade.available.includes(clip) ? (
+          <Pair
+            key={clip}
+            clip={clip}
+            version={10}
+            fps={result.fps}
+            frames={result.frames}
+            start={start}
+            remember={(f) => {
+              last.current = f;
+            }}
+          />
+        ) : (
+          <p className="note">
+            {t(
+              "Local media unavailable. Measured results are shown below.",
+              "本机缺少回放文件，下方为实测结果。",
+            )}
+          </p>
+        )}
+        <table>
+          <thead>
+            <tr>
+              <th>{t("Ball tracking", "足球追踪")}</th>
+              <th>V0.9</th>
+              <th>V1.0</th>
+              <th>{t("Change", "变化")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([title, x, y]) => (
+              <tr key={title}>
+                <th scope="row">{title}</th>
+                <td>{x}</td>
+                <td>{y}</td>
+                <td>
+                  {y > x ? "+" : ""}
+                  {y - x}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="note">
+          {t(
+            "Checks use a 15 px radius around visually marked centers every 0.5 s, skipping unclear frames. Detection counts measure coverage. Both clips informed development.",
+            "每 0.5 秒抽查一次，跳过球心不清楚的画面。距离目测球心不超过 15 像素计为命中。检出帧数表示覆盖情况，两段视频均参与了调试。",
+          )}
+        </p>
+        {b.shot && (
+          <p className="note">
+            {t("Shot at 5.60–6.23 s", "射门区间 5.60–6.23 秒")} · {b.shot.detected_hits}{" "}
+            {t("direct hits", "帧直接命中")} · {b.shot.predicted_hits}{" "}
+            {t("estimated hits", "帧推算命中")} · {b.shot.off_target} {t("off target", "帧偏差超限")} ·{" "}
+            {b.shot.missing} {t("missing", "帧无输出")}
+          </p>
+        )}
+      </div>
+      <div className="wide-control">
+        <strong>
+          {t("Pitch line alignment", "禁区标线对齐")} · {(100 * c.line_support_v09).toFixed(2)}% →{" "}
+          {(100 * c.line_support_v10).toFixed(2)}%
+        </strong>
+        <p>
+          {t(
+            "Share of shared visible model points within 4 px of likely pitch markings. The median difference from previous reference points is",
+            "两版共同可见的标线采样点中，距离白线候选区不超过 4 像素的占比。自动标定与原参考点的偏差中位数为",
+          )}{" "}
+          {c.median_px} px{t(".", "。")}
+        </p>
+        <a href={sample}>{t("Inspect the alignment in coach review", "在战术复盘中查看标定线")} →</a>
+      </div>
+    </section>
+  );
+}
+
+export function Comparison({ mode }: { mode: string }) {
   const t = useText();
   const [result, setResult] = useState<Results>();
   const [failed, setFailed] = useState(false);
@@ -157,6 +339,10 @@ export function Comparison() {
         </p>
       </>
     );
+  if (mode !== "comparison")
+    return (
+      <Upgrade result={result} initial={mode === "upgrade-original" ? "original" : "replacement"} />
+    );
   const a = result.original[version - 1],
     b = result.replacement[version - 1];
   const values: [string, number, number][] = [
@@ -183,7 +369,12 @@ export function Comparison() {
   return (
     <section className="comparison">
       {back}
-      <h1>{t("Compare two match clips", "新旧片段对比")}</h1>
+      <div className="line">
+        <h1>{t("Compare two match clips", "新旧片段对比")}</h1>
+        <a className="compare-link" href="#upgrade">
+          {t("View V1.0", "查看 V1.0")} →
+        </a>
+      </div>
       <p className="note">
         {t(
           "Two different attacks, each starting with an empty tracker. Switch versions at the same elapsed time.",

@@ -1,6 +1,6 @@
 # PitchInsight · Soccer Video Analysis
 
-**V0.9** gives coaches a local, bilingual workspace for video review. Upload a
+**V1.0** gives coaches a local, bilingual workspace for video review. Upload a
 short clip, choose the two kit colors and play the tracked video alongside
 a synchronized board. Pause on a defensive gap, circle the space, draw a
 recovery run and save a question for the team. Enable **Pause at markers**
@@ -8,15 +8,27 @@ to walk players through the saved moments in sequence.
 
 [中文使用说明](docs/versions/v0.9.md#中文使用说明) · [Coach review](docs/versions/v0.9.md) · [How to read the results](docs/versions/v0.8.md#reading-a-report) · [Engineering history](docs/versions/README.md)
 
-**New demo** · Review a right-wing cutback, a shot and the keeper's response.
-[Compare V0.1–V0.9 on two clips](docs/input-comparison.md) to see where the
-ball tracker loses the play and how cropping changes the result.
+**[V1.0 results and method · 中文实测报告](docs/versions/v1.0.md)** · The new tracker
+searches for small balls around gaps in the play. Both clips now calibrate from
+the visible right penalty area. At 6.0 seconds in the cutback, turn on **Show
+pitch lines** to check the projection against the shot.
+
+| Same 357 frames per clip | Direct detections, V0.9 → V1.0 | Within 15 px of sampled centers, including estimates | Line support within 4 px |
+| --- | ---: | ---: | ---: |
+| Free kick | 140 → 261 | 11/21 → 20/21 | 55.95% → 76.31% |
+| Cutback | 44 → 114 | 3/12 → 8/12 | 98.14% → 98.20% |
+
+Both clips informed development. These are spot checks on visible balls and
+an image-based line alignment measure. The cutback still has 205 frames with
+no ball output. See the [V0.1–V0.9 input comparison](docs/input-comparison.md)
+for earlier tracking and cropping experiments.
 
 ![PitchInsight upload screen and analysis library](docs/images/pitchinsight-v08.png)
 
 <a id="run-v08-locally"></a>
+<a id="run-v09-locally"></a>
 
-## Run V0.9 locally
+## Run V1.0 locally
 
 Use Python 3.12, Node.js 22.13+ and FFmpeg with ffprobe and libx264 on your PATH.
 From the repository root on macOS or Linux, run the following once.
@@ -30,15 +42,18 @@ npm run build --prefix web
 
 Start the server with `./Start-PitchInsight.command` or `.venv/bin/python -m src.web`.
 Open [PitchInsight](http://127.0.0.1:8000) and switch languages in the header.
-Open the [Bundesliga sample](http://127.0.0.1:8000/#sample), the
-[side-by-side comparison](http://127.0.0.1:8000/#comparison) or the
-[original V0.7 archive](http://127.0.0.1:8000/#archive). The original review
-keeps its existing markers. The new sample has separate notes and three
-hand-picked shortcuts at 3.7, 5.6 and 6.7 seconds.
+Open the [cutback](http://127.0.0.1:8000/#sample) or the
+[free kick](http://127.0.0.1:8000/#original). Compare V0.9 with V1.0 on the
+[cutback](http://127.0.0.1:8000/#upgrade) or the
+[free kick](http://127.0.0.1:8000/#upgrade-original). The cutback has
+shortcuts at 3.7, 6.0 and 6.7 seconds. The
+[V0.1–V0.9 comparison](http://127.0.0.1:8000/#comparison) and the
+[V0.7 archive](http://127.0.0.1:8000/#archive) remain available. The archive
+keeps its existing markers.
 
 A fresh clone includes heatmaps and comparison counts. Match footage,
 per-frame data and personal notes stay local. Upload a clip to try interactive
-review or follow the [replay instructions](docs/input-comparison.md).
+review or follow the [replay instructions](docs/versions/v1.0.md#reproduce).
 
 For a new analysis choose a single continuous shot (MP4, MOV or WebM, up to
 250 MB and 3 minutes). The first run downloads YOLO11n unless `yolo11n.pt` already
@@ -59,10 +74,12 @@ keyboard shortcuts, the file format and sample requirements.
 
 ## What the maps mean
 
-Ordinary clips show where players appeared **in the camera frame**. Both the
-new and original 357-frame clips have their own calibration for the right penalty
-area. The app checks the exact clip and calibration fingerprints before projecting
-positions. An out-of-area ball can be detected on video and still have no dot
+On a continuous broadcast shot, V1.0 looks for the **right penalty area**,
+the six-yard box and the arc in the opening frame. If the geometry is reliable,
+the board shows a ground-plane projection restricted to that penalty area.
+Airborne balls can project to the wrong place. When calibration fails, the app
+uses camera coordinates or a verified reference for either exact benchmark clip.
+An out-of-area ball can be detected on video and still have no dot
 on the board. Heatmaps count observed person-seconds. Camera motion, lost
 detections and changes of tracking ID limit interpretation.
 
@@ -87,6 +104,7 @@ erase the reasoning, parameters, results, and limitations of earlier versions.
 | V0.7 | Implemented, local experiment | Local track fragments, observed-position heatmaps, and quality summary | [V0.7 README](docs/versions/v0.7.md) |
 | V0.8 | Implemented, local web app | Video upload, tracking, replay, heatmaps and exports | [V0.8 README](docs/versions/v0.8.md) |
 | V0.9 | Implemented, local web app | Synchronized board, key moments, coaching notes and drawings | [V0.9 README](docs/versions/v0.9.md) |
+| V1.0 | Implemented, local web app | Small-ball tracking, automatic right penalty-area calibration and synchronized comparisons | [V1.0 results](docs/versions/v1.0.md) |
 
 [All version records](docs/versions/README.md) are preserved. The commands below document the optional V0.5–V0.7 research pipeline.
 

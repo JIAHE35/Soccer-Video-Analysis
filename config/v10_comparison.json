@@ -1,0 +1,104 @@
+{
+  "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+  "frames": 357,
+  "fps": 30,
+  "tolerance_px": 15,
+  "original": {
+    "v09": {
+      "detected": 140,
+      "predicted": 82,
+      "missing": 135,
+      "mapped_detected": 64,
+      "mapped_predicted": 36,
+      "grid": {
+        "checked": 21,
+        "detected_hits": 6,
+        "predicted_hits": 5,
+        "off_target": 2,
+        "missing": 8
+      }
+    },
+    "v10": {
+      "detected": 261,
+      "predicted": 27,
+      "missing": 69,
+      "mapped_detected": 84,
+      "mapped_predicted": 7,
+      "grid": {
+        "checked": 21,
+        "detected_hits": 19,
+        "predicted_hits": 1,
+        "off_target": 0,
+        "missing": 1
+      }
+    },
+    "alignment": {
+      "reference_keyframes": 13,
+      "automatic_keyframes": 73,
+      "reference_points": 77,
+      "median_px": 6.59,
+      "p90_px": 15.48,
+      "evaluated_frames": 71,
+      "common_samples": 26636,
+      "line_support_v09": 0.5595,
+      "line_support_v10": 0.7631
+    },
+    "pair_sha256": "5575b2c097fcd634e5620d8ed26614d3d601613e47fecc3ba64fb7345d2fd0e1"
+  },
+  "replacement": {
+    "v09": {
+      "detected": 44,
+      "predicted": 25,
+      "missing": 288,
+      "mapped_detected": 0,
+      "mapped_predicted": 0,
+      "grid": {
+        "checked": 12,
+        "detected_hits": 2,
+        "predicted_hits": 1,
+        "off_target": 0,
+        "missing": 9
+      },
+      "shot": {
+        "checked": 20,
+        "detected_hits": 0,
+        "predicted_hits": 0,
+        "off_target": 0,
+        "missing": 20
+      }
+    },
+    "v10": {
+      "detected": 114,
+      "predicted": 38,
+      "missing": 205,
+      "mapped_detected": 11,
+      "mapped_predicted": 5,
+      "grid": {
+        "checked": 12,
+        "detected_hits": 8,
+        "predicted_hits": 0,
+        "off_target": 2,
+        "missing": 2
+      },
+      "shot": {
+        "checked": 20,
+        "detected_hits": 12,
+        "predicted_hits": 7,
+        "off_target": 1,
+        "missing": 0
+      }
+    },
+    "alignment": {
+      "reference_keyframes": 37,
+      "automatic_keyframes": 73,
+      "reference_points": 333,
+      "median_px": 1.85,
+      "p90_px": 3.59,
+      "evaluated_frames": 71,
+      "common_samples": 33303,
+      "line_support_v09": 0.9814,
+      "line_support_v10": 0.982
+    },
+    "pair_sha256": "8c0bcdca0051bcd74994460ca0cf68e738b5f5839a0c577ee978aafe7287fcff"
+  }
+}

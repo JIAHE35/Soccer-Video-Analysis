@@ -1,0 +1,24 @@
+{
+  "method": "Approximate visual readings of the raw clips on a 15-frame grid. Null means the center was unclear or occluded. The separate shot interval includes blurred streaks and repeated frames. Evaluation only.",
+  "stride": 15,
+  "tolerance_px": 15,
+  "original": [
+    [720,508], [720,510], [870,170], [887,36], null, null,
+    [506,128], [418,146], [428,152], [440,151], [444,151], [442,146],
+    [450,146], [446,151], [460,148], [606,97], [759,141], [993,144],
+    null, [1030,255], [940,273], [858,279], [770,286], [660,291]
+  ],
+  "replacement": [
+    [378,331], [544,389], [734,465], [883,500], null, [936,524],
+    [845,492], [568,438], [351,404], null, [235,368], [238,356],
+    [655,306], [835,286], null, null, null, null, null, null,
+    null, null, null, null
+  ],
+  "shot_start": 168,
+  "shot": [
+    [315,343], [355,337], [394,331], [394,331], [434,327],
+    [468,323], [502,321], [534,319], [569,317], [569,317],
+    [600,315], [627,311], [655,306], [681,303], [705,300],
+    [705,300], [728,297], [752,295], [775,294], [795,292]
+  ]
+}

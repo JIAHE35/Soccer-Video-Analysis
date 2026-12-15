@@ -19,6 +19,7 @@ records below retain their original measurements and command defaults.
 | [V0.7](v0.7.md) | Implemented, local experiment | Local track fragments, team position heatmaps, and data-quality statistics | V0.7 implementation commit |
 | [V0.8](v0.8.md) | Implemented, local web app | Upload a clip, run YOLO, review results and export data | V0.8 implementation commit |
 | [V0.9](v0.9.md) | Implemented, local web app | Synchronized video and board, timeline markers and coach annotations | `codex/v0.9-review` |
+| [V1.0](v1.0.md) | Implemented, local web app | Small-ball tracking and automatic right penalty-area calibration on two clips | `codex/v1.0-tracking-calibration` |
 
 ## Development path
 
@@ -40,6 +41,8 @@ V0.7  Visualize local fragments and position distributions; report data quality
 V0.8  Review uploads and inspect calibrated or camera-frame heatmaps in a browser
   |
 V0.9  Pause at key moments and discuss runs and space with annotated freeze frames
+  |
+V1.0  Recover small balls in local crops and align visible penalty-area markings
   |
 Future  Validate geometry and improve identity continuity before metric analytics
 ```

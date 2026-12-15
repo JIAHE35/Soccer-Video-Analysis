@@ -60,6 +60,7 @@ def movie(folder, extension):
 
 class WebTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(pipeline.small_ball, "track_video", return_value=[]))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -92,13 +93,30 @@ class WebTests(unittest.TestCase):
                 )
                 self.assertEqual(res.status_code, 409)
                 data = client.get("/api/jobs/sample/report.json").json()
+                self.assertNotIn("outside_ball", data)
                 self.assertEqual(sum(data["ball"].values()), 357)
-                self.assertEqual([sum(n for _, _, n in team) for team in data["heat"]], [421, 1136])
-                self.assertEqual(data["ball"], {"detected": 44, "predicted": 25, "missing": 288})
+                self.assertEqual([sum(n for _, _, n in team) for team in data["heat"]], [414, 1130])
+                self.assertEqual(data["ball"], {"detected": 114, "predicted": 38, "missing": 205})
                 archive = client.get("/api/jobs/archive/report.json").json()
                 self.assertEqual([sum(n for _, _, n in team) for team in archive["heat"]], [1031, 1666])
                 self.assertEqual(client.delete("/api/jobs/archive", headers=HEADERS).status_code, 404)
                 self.assertEqual(client.delete("/api/jobs/sample", headers=HEADERS).status_code, 404)
+                self.assertEqual(client.delete("/api/jobs/original", headers=HEADERS).status_code, 404)
+
+    def test_v10_comparison_agrees_with_each_example(self):
+        upgrade = self.client.get("/api/comparison").json()["upgrade"]
+        for clip, job in (("replacement", "sample"), ("original", "original")):
+            public = self.client.get(f"/api/jobs/{job}/report.json").json()
+            self.assertEqual(public["calibration"]["method"], "automatic")
+            self.assertNotIn("outside_ball", json.loads(web.examples()[job][1].read_text()))
+            result = upgrade[clip]
+            self.assertEqual(result["alignment"]["automatic_keyframes"], public["calibration"]["keyframes"])
+            for key, n in public["ball"].items():
+                self.assertEqual(result["v10"][key], n)
+            for version in ("v09", "v10"):
+                row = result[version]
+                self.assertEqual(sum(row[k] for k in public["ball"]), upgrade["frames"])
+        self.assertEqual(self.client.get("/api/upgrade/other.mp4").status_code, 404)
 
     def test_reject_invalid_uploads_before_inference(self):
         self.assertEqual(self.upload(b"x", name="a.exe").status_code, 415)

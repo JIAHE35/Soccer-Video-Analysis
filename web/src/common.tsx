@@ -22,17 +22,21 @@ export function kitName(t: Translate, key: Kit) {
 export const title = (job: Job, t: Translate) =>
   job.id === sample
     ? t("Bundesliga · Right-wing cutback", "德甲 · 右路倒三角回传")
-    : job.id === "archive"
-      ? t("Original penalty area review", "原版禁区复盘")
-      : job.name;
+    : job.id === "original"
+      ? t("Penalty area · Free kick", "原片 · 禁区任意球")
+      : job.id === "archive"
+        ? t("Original penalty area review", "原版禁区复盘")
+        : job.name;
 export function describe(t: Translate, key?: string) {
   const messages: Record<string, string> = {
     uploading: t("Uploading video", "正在上传视频"),
     preparing: t("Checking and converting video", "正在检查并转换视频"),
+    calibrating: t("Finding the penalty area", "正在识别禁区标线"),
+    searching: t("Checking close-up crops for missed balls", "正在放大检查漏检区间"),
     tracking: t("Tracking players and ball", "正在追踪球员和足球"),
     encoding: t("Encoding replay", "正在生成回放"),
     mapping: t("Mapping the penalty area", "正在映射禁区坐标"),
-    heatmaps: t("Rendering V0.7 trajectories and heatmaps", "正在绘制 V0.7 轨迹和热力图"),
+    heatmaps: t("Rendering trajectories and heatmaps", "正在绘制轨迹和热力图"),
     finishing: t("Saving report", "正在保存报告"),
     stopping: t("Stopping after the current step…", "当前步骤结束后停止…"),
     invalid: t("No playable video found. Try a different clip.", "未找到有效视频，请尝试其他片段。"),

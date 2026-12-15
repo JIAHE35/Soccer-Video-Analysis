@@ -295,6 +295,7 @@ def detect_video(
     team_a_goalkeeper_color: str | None = None,
     team_b_goalkeeper_color: str | None = "blue",
     on_frame: Callable[[int], None] | None = None,
+    ball_path: list[BallTrackResult | None] | None = None,
 ) -> Path:
     """Track and classify field people, detect balls, and write video and CSV."""
 
@@ -331,7 +332,7 @@ def detect_video(
     if not people_class_ids:
         raise RuntimeError("Model has no person, player, or referee class")
 
-    ball_model = YOLO(model_path) if ball_class_ids else None
+    ball_model = YOLO(model_path) if ball_class_ids and ball_path is None else None
     kit_classifier = KitColorClassifier(
         team_a_color=team_a_color,
         team_b_color=team_b_color,
@@ -501,7 +502,12 @@ def detect_video(
                         )
                     )
 
-            tracked_ball = ball_tracker.update(ball_candidates, player_anchors)
+            if ball_path is not None:
+                if frame_index >= len(ball_path):
+                    raise ValueError("Ball track is shorter than the video")
+                tracked_ball = ball_path[frame_index]
+            else:
+                tracked_ball = ball_tracker.update(ball_candidates, player_anchors)
             if tracked_ball is not None:
                 _draw_ball_result(frame, cv2, tracked_ball)
                 x1, y1, x2, y2 = tracked_ball.bbox
@@ -536,6 +542,8 @@ def detect_video(
 
     if frames_written == 0:
         raise RuntimeError("No video frames were written")
+    if ball_path is not None and frames_written != len(ball_path):
+        raise ValueError("Ball track and video length differ")
 
     return output_path
 

@@ -9,7 +9,49 @@ import {
   crossedMarker,
   drawReplayFrame,
   locationOnBoard,
+  pitchOverlay,
 } from "../src/review.ts";
+
+test("paint follows interpolated corners only inside the calibrated interval", () => {
+  const keys = [2, 6].map((frame) => ({
+    frame,
+    projected_roi: [
+      [frame, 0],
+      [frame + 165, 0],
+      [frame + 165, 403.2],
+      [frame, 403.2],
+    ],
+  }));
+  assert.deepEqual(pitchOverlay([], 0), []);
+  assert.deepEqual(pitchOverlay(keys, 1), []);
+  assert.deepEqual(pitchOverlay(keys, 7), []);
+  const [box, goal, arc] = pitchOverlay(keys, 4);
+  assert.equal(box, "4,0 169,0 169,403.2 4,403.2 4,0");
+  const lines = goal.split(" ").map((p) => p.split(",").map(Number).map(Math.round));
+  assert.deepEqual(lines, [
+    [169, 110],
+    [114, 110],
+    [114, 293],
+    [169, 293],
+  ]);
+  assert.equal(arc.split(" ").length, 41);
+  assert.ok(arc.split(" ")[20].split(",").map(Number)[0] < 4);
+});
+
+test("overlay honors perspective and rejects singular projections", () => {
+  const project = (x, y) => [x / (1 + y), y / (1 + y)];
+  const roi = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ].map(([x, y]) => project(x, y));
+  const [, goal] = pitchOverlay([{ frame: 0, projected_roi: roi }], 0);
+  const actual = goal.split(" ")[1].split(",").map(Number);
+  const expected = project(2 / 3, 11 / 40.32);
+  assert.ok(Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) < 1e-9);
+  assert.deepEqual(pitchOverlay([{ frame: 0, projected_roi: Array(4).fill([0, 0]) }], 0), []);
+});
 
 test("replay keeps the last good picture until a decoded frame is available", () => {
   const draws = [];

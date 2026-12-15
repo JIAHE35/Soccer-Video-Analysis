@@ -19,6 +19,8 @@ import { Modal, useText, type Translate } from "./common";
 import { fileURL, request, sample, type Job, type ReportData } from "./model";
 import {
   atTime,
+  pitchOverlay,
+  type Key,
   changeMoment,
   clampFrame,
   crossedMarker,
@@ -230,6 +232,8 @@ type Props = {
 export function CoachReview({ job, data, player, visible, onEditing }: Props) {
   const t = useText();
   const { fps, frames, space } = data;
+  const [lines, setLines] = useState<Key[]>([]);
+  const [showLines, setShowLines] = useState(false);
   const [dots, setDots] = useState<Dot[][] | null>();
   const [notes, setNotes] = useState<Review>();
   const [pauseOnMarks, setPauseOnMarks] = useState(false);
@@ -255,11 +259,20 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
   const dataPitch = space === "pitch";
   const hasBoard = !!dots;
   const crop = dataPitch && hasBoard;
+  const width = data.width || 1280,
+    height = data.height || 588;
   const existing = !!current;
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
+    if (data.calibration?.method === "automatic") {
+      request<{ keyframes: Key[] }>(fileURL(job.id, "calibration.json"), options)
+        .then((r) => setLines(r.keyframes))
+        .catch(() => {
+          if (!controller.signal.aborted) setLines([]);
+        });
+    }
     request<Dot[][]>(fileURL(job.id, "timeline.json"), options)
       .then(setDots)
       .catch(() => {
@@ -271,7 +284,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
         if (!controller.signal.aborted) setMessage("load");
       });
     return () => controller.abort();
-  }, [job.id, reviewURL]);
+  }, [job.id, reviewURL, data.calibration?.method]);
 
   function jump(target: number) {
     seek(target);
@@ -388,8 +401,12 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
             </span>
           </div>
           <div className="replay-stage">
-            <div className={crop ? "pitch-crop" : "whole-frame"}>
+            <div
+              className={crop ? "pitch-crop" : "whole-frame"}
+              style={crop ? { aspectRatio: width + "/" + height } : undefined}
+            >
               <video
+                style={crop ? { width: ((width + 520) * 100) / width + "%" } : undefined}
                 ref={player}
                 playsInline
                 muted
@@ -398,7 +415,18 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
                 aria-label={t("Annotated replay", "标注回放")}
                 {...events}
               />
-              <canvas ref={surface} aria-hidden="true" />
+              <canvas
+                ref={surface}
+                aria-hidden="true"
+                style={crop ? { width: ((width + 520) * 100) / width + "%" } : undefined}
+              />
+              {crop && showLines && (
+                <svg className="pitch-lines" aria-hidden="true" viewBox={"0 0 " + width + " " + height}>
+                  {pitchOverlay(lines, frame).map((line, i) => (
+                    <polyline key={i} points={line} />
+                  ))}
+                </svg>
+              )}
             </div>
             {!frozen && (
               <button
@@ -411,9 +439,20 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
             )}
           </div>
           <div className="board-key">
-            {dataPitch
-              ? t("Goal at top on board · Valid area only", "战术板球门朝上 · 仅显示已标定区域")
-              : t("Image positions follow camera movement", "画面坐标随镜头移动，不代表球场实际距离")}
+            {crop && lines.length > 0 ? (
+              <label className="line-switch">
+                <input
+                  type="checkbox"
+                  checked={showLines}
+                  onChange={(e) => setShowLines(e.currentTarget.checked)}
+                />
+                {t("Show pitch lines", "显示标定线")}
+              </label>
+            ) : dataPitch ? (
+              t("Goal at top on board · Valid area only", "战术板球门朝上 · 仅显示已标定区域")
+            ) : (
+              t("Image positions follow camera movement", "画面坐标随镜头移动，不代表球场实际距离")
+            )}
           </div>
         </section>
         {hasBoard ? (
@@ -561,7 +600,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
         <div className="sample-cues" role="group" aria-label={t("Sample highlights", "示例片段导航")}>
           {[
             { target: 111, title: t("Cutback", "右路回传") },
-            { target: 168, title: t("Shot", "起脚射门") },
+            { target: 180, title: t("Shot in flight", "射门途中") },
             { target: 201, title: t("Keeper collects", "门将接球") },
           ].map(({ target, title }) => (
             <button

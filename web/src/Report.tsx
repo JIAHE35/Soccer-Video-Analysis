@@ -133,7 +133,7 @@ function Heatmaps({ data }: { data: ReportData }) {
   );
 }
 
-function Exports({ job, close }: { job: Job; close: () => void }) {
+function Exports({ job, close, data }: { job: Job; close: () => void; data: ReportData }) {
   const t = useText();
   const files = [[t("Report", "分析报告"), "report.json"]];
   if (job.video)
@@ -141,11 +141,13 @@ function Exports({ job, close }: { job: Job; close: () => void }) {
       [t("Coach's notes & drawings", "教练批注和绘图"), "review.json"],
       [t("Annotated replay", "标注回放"), "video.mp4"],
     );
-  if (!isExample(job)) {
+  if (job.video && data.calibration?.method === "automatic")
+    files.push([t("Automatic calibration", "自动标定参数"), "calibration.json"]);
+  if (job.video && job.id !== "archive") {
     files.push([t("Detections", "逐帧检测"), "detections.csv"]);
-    if (job.space === "pitch")
+    if (job.space === "pitch") files.push([t("Pitch positions", "球场坐标"), "positions.csv"]);
+    if (job.space === "pitch" && !isExample(job))
       files.push(
-        [t("Pitch positions", "球场坐标"), "positions.csv"],
         [t("Team heatmaps", "球队热力图"), "v07_team_heatmaps.png"],
         [t("V0.7 summary", "V0.7 统计"), "v07_summary.json"],
       );
@@ -221,11 +223,35 @@ export function Report({ job, onEditing }: { job: Job; onEditing: (editing: bool
                 {t("Heatmaps", "热力图")}
               </button>
               {isExample(job) && (
-                <a className="compare-link" href="#comparison">
-                  {t("Compare inputs", "新旧片对比")}
+                <a
+                  className="compare-link"
+                  href={
+                    job.id === "original"
+                      ? "#upgrade-original"
+                      : job.id === "archive"
+                        ? "#comparison"
+                        : "#upgrade"
+                  }
+                >
+                  {t("Compare versions", "版本对比")}
                 </a>
               )}
             </div>
+          )}
+          {data.calibration && (
+            <p className="calibration-status">
+              <strong>V1.0</strong>
+              {data.calibration.method === "automatic" ? (
+                <>
+                  {t("Auto-calibrated · Right penalty area", "自动标定 · 右侧禁区")} ·{" "}
+                  {data.calibration.keyframes} {t("keyframes", "个关键帧")}
+                </>
+              ) : data.calibration.method === "reference" ? (
+                t("Using the saved reference calibration", "使用已保存的参考标定")
+              ) : (
+                t("Pitch geometry uncertain · Camera view", "未能可靠识别禁区 · 使用画面坐标")
+              )}
+            </p>
           )}
           {maps && <Heatmaps data={data} />}
           <div hidden={maps}>
@@ -236,11 +262,18 @@ export function Report({ job, onEditing }: { job: Job; onEditing: (editing: bool
                 <Heatmaps data={data} />
               </div>
             )}
-            {job.id === sample ? (
+            {!job.video && job.id !== "archive" ? (
               <p className="note">
                 {t(
-                  "The tracker misses the shot. All ball detections and estimates fall outside the penalty area, so the board shows people only.",
-                  "射门时足球漏检。这段视频中，检出和预测的球位置都在禁区外，因此战术板只显示人员站位。",
+                  "This example includes summary data. Replay requires the matching local video.",
+                  "此示例提供汇总数据，回放需要本机有对应的分析视频。",
+                )}
+              </p>
+            ) : job.id === sample ? (
+              <p className="note">
+                {t(
+                  "At 6.0 s, check the moving ball against the board. The shot starts with motion blur. Dashed boxes indicate estimates.",
+                  "点「射门途中」看球进入禁区。起脚时有运动模糊，虚线框表示推算位置。",
                 )}
               </p>
             ) : job.id === "archive" ? (
@@ -262,7 +295,7 @@ export function Report({ job, onEditing }: { job: Job; onEditing: (editing: bool
           </div>
         </article>
       )}
-      {show && <Exports job={job} close={() => setShow(false)} />}
+      {show && data && <Exports data={data} job={job} close={() => setShow(false)} />}
     </>
   );
 }

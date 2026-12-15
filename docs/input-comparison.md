@@ -1,12 +1,14 @@
 # 换一段比赛录像，V0.1–V0.9 的输出会怎样变？
 
-[新版示例](http://127.0.0.1:8000/#sample) · [新旧片对比](http://127.0.0.1:8000/#comparison) · [V0.7 原始存档](http://127.0.0.1:8000/#archive) · [汇总数据](../config/input_comparison.json)
+[V0.1–V0.9 新旧片对比](http://127.0.0.1:8000/#comparison) · [V0.7 原始存档](http://127.0.0.1:8000/#archive) · [汇总数据](../config/input_comparison.json)
+
+本文保留 V0.9 时的基线。当前[示例](http://127.0.0.1:8000/#sample)使用 V1.0，第二个快捷入口移至 6.0 秒。参见[同片两版实测](versions/v1.0.md)。
 
 **新片适合拆解进攻，原片的足球追踪覆盖更好。** 新片连续拍到了右路回传、禁区弧附近起脚和门将接球。V0.5 在新片中有 44 帧直接检出足球，原片有 140 帧。新片射门时漏检，无法从战术板还原射门路线。
 
 ## 在本机复盘
 
-启动 [PitchInsight](../README.md#run-v09-locally) 后打开「德甲 · 右路倒三角回传」。三个入口是按画面手动选取的复盘位置，不会写入个人批注。
+启动 [PitchInsight](../README.md#run-v09-locally) 后打开「V0.1–V0.9 历史对比」，选择 V0.9。下面三个时间点是当时按画面手动选取的复盘位置。
 
 | 时间 | 画面 | 复盘问题 |
 | --- | --- | --- |
@@ -98,6 +100,6 @@ Each shot uses a separate calibration. For the [replacement calibration](../conf
 
 [replay_versions.py](../scripts/replay_versions.py) loads Python files from fixed commits without modifying the working tree. For V0.1–V0.3 it records each accepted box at the drawing call because those versions produced no CSV. V0.4 and V0.5 write their own logs. V0.6 reads the clip-local V0.5 rows with zero offset. The V0.8 and V0.9 workers receive the matching clip and calibration fingerprints and use the same model directory. No threshold changes were made between inputs.
 
-[compare_inputs.py](../scripts/compare_inputs.py) checks frame counts, frame rates, hashes and web reports. It renders nine H.264 pairs under `outputs/input_comparison/pairs/` and writes `comparison.json` and `sample.json` for inspection. Compare these with the committed [counts](../config/input_comparison.json) and [sample report](../config/bundesliga_sample.json). The web app reads those committed summaries and checks local sample artifacts at startup. Restart after generating the files.
+[compare_inputs.py](../scripts/compare_inputs.py) checks frame counts, frame rates, hashes and web reports. It renders nine H.264 pairs under `outputs/input_comparison/pairs/` and writes `comparison.json` and `sample.json` for inspection. Compare these with the committed [counts](../config/input_comparison.json) and [sample report](../config/bundesliga_sample.json). Restart after generating the files. V1.0 uses [separate outputs](versions/v1.0.md#reproduce) for the interactive samples.
 
-Different encoders or environments can produce different bytes. The server uses a camera view for uploads without an exact calibration match. For different footage, run V0.1–V0.5 independently or provide new shot-specific landmarks for later stages. Never reuse coordinates solely because the frame size matches.
+Different encoders or environments can produce different bytes. The V0.9 server uses a camera view for uploads without an exact calibration match. For different footage, run V0.1–V0.5 independently or provide new shot-specific landmarks for later stages. Never reuse coordinates solely because the frame size matches.

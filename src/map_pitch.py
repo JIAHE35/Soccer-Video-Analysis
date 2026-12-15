@@ -1,4 +1,4 @@
-"""Map existing V0.5 detections onto a manually calibrated local pitch region."""
+"""Map detections onto a calibrated local pitch region."""
 
 from __future__ import annotations
 
@@ -162,7 +162,8 @@ def run(source: Path, detections: Path, config_path: Path, output: Path,
                     panel = draw_pitch_panel(height, 520, frame_rows, calibration.roi,
                                              frame_number / calibration.fps,
                                              (calibration.source_start_frame + frame_number) / calibration.fps)
-                    writer.write(np.hstack((draw_detections(frame, frame_rows), panel)))
+                    title = "V1.0 | Automatic calibration" if calibration.config.get("method") == "automatic" else "Local calibration"
+                    writer.write(np.hstack((draw_detections(frame, frame_rows, title), panel)))
             finally:
                 writer.release()
             encoded = temp / "encoded.mp4"
@@ -184,7 +185,8 @@ def run(source: Path, detections: Path, config_path: Path, output: Path,
                 "ball_states": dict(Counter(row["ball_state"] for row in rows if row["role"] == "ball")),
                 "calibration_fit_rmse_px": dict(zip(map(str, calibration.frames), calibration.reprojection_errors)),
                 "sha256": {"clip": file_hash(source), "detections": file_hash(detections), "calibration": file_hash(config_path)},
-                "limitations": ["Manual local calibration for one continuous shot only",
+                "calibration_method": calibration.config.get("method", "manual"),
+                "limitations": ["Local calibration for one continuous shot only",
                                 "Nominal 105 x 68 m pitch; fit residual is not ground-truth accuracy",
                                 "Linear reference-point interpolation assumes smooth camera motion",
                                 "Ball centers, including airborne balls, project to the ground plane; not true ground positions",

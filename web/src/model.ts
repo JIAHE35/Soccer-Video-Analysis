@@ -23,10 +23,12 @@ export type ReportData = {
   heat: [Cell[], Cell[]];
   temporary_ids: number;
   ball: { detected: number; predicted: number; missing: number };
+  calibration?: { method: "automatic" | "reference" | "camera"; keyframes: number };
   outside_ball?: Record<number, "detected" | "predicted">;
 };
 export const sample = "sample";
-export const isExample = (job: Job) => job.id === sample || job.id === "archive";
+export const isExample = (job: Job) =>
+  job.id === sample || job.id === "original" || job.id === "archive";
 export const maxBytes = 250_000_000;
 export const fileURL = (id: string, file: string) => "/api/jobs/" + id + "/" + file;
 export const active = (job: Job) => !["complete", "failed"].includes(job.status);

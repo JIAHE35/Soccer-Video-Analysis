@@ -37,7 +37,7 @@ def review(source: Path, config_path: Path, output: Path) -> None:
         for number in samples:
             frame = draw_calibration_overlay(get_frame(capture, number), calibration.matrix_at(number), calibration.roi)
             item = next((item for item in calibration.keyframes if item["frame"] == number), None)
-            if item:
+            if item and "points" in item:
                 for point in item["points"].values():
                     cv2.circle(frame, tuple(map(int, point)), 4, (30, 40, 255), -1)
             tile = cv2.resize(frame, (640, 294))

@@ -319,10 +319,13 @@ def run(source: Path, csv_path: Path, config_path: Path, output_dir: Path, *,
                         raise ValueError(f"Video ended early at frame {number}")
                     rows = grouped.get(number, [])
                     analysis.update(number, rows)
+                    automatic = calibration.config.get("method") == "automatic"
+                    title = "V1.0 | AUTO CALIBRATION" if automatic else "V0.7 | LOCAL TRAJECTORIES"
+                    caption = "V1.0 | Automatic right penalty area" if automatic else "V0.7 | Local tracks"
                     panel = draw_pitch_panel(height, 520, rows, calibration.roi, number / calibration.fps,
                                              (number + calibration.source_start_frame) / calibration.fps,
-                                             trails=analysis.trails(), title="V0.7 | LOCAL TRAJECTORIES")
-                    video_frame = draw_detections(frame, rows, "V0.7 | Local tracks; ball is a ground-plane projection")
+                                             trails=analysis.trails(), title=title)
+                    video_frame = draw_detections(frame, rows, caption)
                     writer.write(np.hstack((video_frame, panel)))
             finally:
                 writer.release()
@@ -346,7 +349,7 @@ def run(source: Path, csv_path: Path, config_path: Path, output_dir: Path, *,
                                "Heatmap totals are accepted person-seconds, not unique-player time or team possession",
                                "Heatmaps include assigned goalkeepers but exclude referees, unknown roles and balls",
                                "All ball positions, including airborne balls, are ground-plane projections; predictions stay distinct",
-                               "Camera/calibration and V0.5 detection errors remain; no automatic airborne or accuracy validation"])
+                               "Camera/calibration and detection errors remain; no automatic airborne or accuracy validation"])
             summary_path = temp / "summary.json"
             summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
             publish_outputs((encoded, heatmap_path, summary_path), targets, overwrite)

@@ -1,4 +1,4 @@
-"""Local-only V0.9 API. Start one Uvicorn process with python -m src.web."""
+"""Local-only V1.0 API. Start one Uvicorn process with python -m src.web."""
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -32,26 +32,36 @@ ALLOWED_FILES = {
     "positions.csv",
     "v07_team_heatmaps.png",
     "v07_summary.json",
+    "calibration.json",
 }
 BENCHMARK = ROOT / "outputs/input_comparison"
-SAMPLE_DIR = BENCHMARK / "replacement/v09"
+V10 = ROOT / "outputs/v10"
+SAMPLE_DIR = V10 / "replacement"
 ARCHIVE = ROOT / "outputs"
 # The prior sample's annotations stay with its original footage, including on upgrade.
-NOTE_FOLDERS = {"sample": "bundesliga_0bfacc_7", "archive": "sample"}
+NOTE_FOLDERS = {"sample": "bundesliga_0bfacc_7", "archive": "sample", "original": "original_v10"}
 LOG = logging.getLogger("uvicorn.error")
 
 
-def examples():
-    report = ROOT / "config/bundesliga_sample.json"
+def example(title, folder, report):
     hashes = json.loads(report.read_text())["sha256"]
+    return (
+        title,
+        report,
+        {
+            key: (folder / key, hashes[key])
+            for key in ("video.mp4", "positions.csv", "poster.jpg", "detections.csv", "calibration.json")
+        },
+    )
+
+
+def examples():
     return {
-        "sample": (
-            "Bundesliga · Right-wing cutback",
-            report,
-            {
-                key: (SAMPLE_DIR / key, hashes[key])
-                for key in ("video.mp4", "positions.csv", "poster.jpg")
-            },
+        "sample": example(
+            "Bundesliga · Right-wing cutback", SAMPLE_DIR, ROOT / "config/v10_replacement.json"
+        ),
+        "original": example(
+            "Penalty area · Free kick", V10 / "original", ROOT / "config/v10_original.json"
         ),
         "archive": (
             "Penalty area review",
@@ -91,6 +101,12 @@ class Library:
                 self.jobs[folder.name] = json.loads(manifest.read_text(encoding="utf-8"))
             elif (folder / ".pending").exists():
                 shutil.rmtree(folder)  # Interrupted upload or inference from a previous run.
+        self.comparison = json.loads((ROOT / "config/v10_comparison.json").read_text())
+        self.pairs = {}
+        for clip in ("original", "replacement"):
+            path = V10 / (clip + ".mp4")
+            if path.is_file() and file_hash(path) == self.comparison[clip]["pair_sha256"]:
+                self.pairs[clip] = path
         self.examples = {}
         for key, (name, report, artifacts) in examples().items():
             info = json.loads(report.read_text())
@@ -119,9 +135,7 @@ class Library:
             (folder / ".pending").touch()
             self.cancel.clear()
             self.active = key
-            self.jobs[key] = dict(
-                id=key, name=name, created=time.time(), status="uploading", progress=0
-            )
+            self.jobs[key] = dict(id=key, name=name, created=time.time(), status="uploading", progress=0)
             return key
 
     def completed(self, key: str) -> dict:
@@ -229,7 +243,16 @@ def create_app(root: Path = ROOT / ".web-data/jobs") -> FastAPI:
     def comparison():
         result = json.loads((ROOT / "config/input_comparison.json").read_text())
         result["available"] = [v for v in range(1, 10) if (BENCHMARK / f"pairs/v0{v}.mp4").is_file()]
+        lib = app.state.library
+        result["upgrade"] = {**lib.comparison, "available": list(lib.pairs)}
         return result
+
+    @app.get("/api/upgrade/{clip}.mp4")
+    def upgrade(clip: str):
+        path = app.state.library.pairs.get(clip)
+        if not path or not path.is_file():
+            raise HTTPException(404, "missing")
+        return FileResponse(path, media_type="video/mp4")
 
     @app.get("/api/comparison/{version}.mp4")
     def pair(version: int):
