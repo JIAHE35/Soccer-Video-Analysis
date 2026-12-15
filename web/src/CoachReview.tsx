@@ -6,6 +6,7 @@ import {
   CirclePlay,
   Clapperboard,
   Edit3,
+  ExternalLink,
   Pause,
   Play,
   StepBack,
@@ -21,6 +22,7 @@ import {
   changeMoment,
   clampFrame,
   crossedMarker,
+  drawReplayFrame,
   kinds,
   markerColors,
   seekTime,
@@ -50,6 +52,7 @@ function useFrameClock(
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [playbackError, setError] = useState(false);
+  const surface = useRef<HTMLCanvasElement>(null);
   const display = useEffectEvent((time: number) => {
     const next = atTime(time, fps, count);
     const stop = stops && crossedMarker(stops, frame, next);
@@ -58,13 +61,22 @@ function useFrameClock(
   });
   useEffect(() => {
     const video = player.current!;
+    const canvas = surface.current!;
+    // Embedded browsers can lose the native video layer while their media clock
+    // keeps ticking. Present the same decoded frame in the page's drawing layer.
+    const paint = () => drawReplayFrame(video, canvas);
+    const present = (time: number) => {
+      if (video.seeking || video.paused) return;
+      paint();
+      display(time);
+    };
     let callback = 0;
     const videoFrame = (_now: number, meta: VideoFrameCallbackMetadata) => {
-      if (!video.seeking && !video.paused) display(meta.mediaTime);
+      present(meta.mediaTime);
       callback = video.requestVideoFrameCallback(videoFrame);
     };
     const tick = () => {
-      if (!video.seeking && !video.paused) display(video.currentTime);
+      present(video.currentTime);
       callback = requestAnimationFrame(tick);
     };
     const supported = typeof video.requestVideoFrameCallback === "function";
@@ -77,10 +89,21 @@ function useFrameClock(
     };
     video.addEventListener("play", start);
     video.addEventListener("pause", stop);
+    video.addEventListener("loadeddata", paint);
+    video.addEventListener("seeked", paint);
+    video.addEventListener("pause", paint);
+    canvas.addEventListener("contextrestored", paint);
+    document.addEventListener("visibilitychange", paint);
+    paint();
     if (!video.paused) start();
     return () => {
       video.removeEventListener("play", start);
       video.removeEventListener("pause", stop);
+      video.removeEventListener("loadeddata", paint);
+      video.removeEventListener("seeked", paint);
+      video.removeEventListener("pause", paint);
+      canvas.removeEventListener("contextrestored", paint);
+      document.removeEventListener("visibilitychange", paint);
       stop();
     };
   }, [player, fps, count]);
@@ -105,6 +128,7 @@ function useFrameClock(
   }
   return {
     frame,
+    surface,
     playing,
     seek,
     toggle,
@@ -114,7 +138,8 @@ function useFrameClock(
       onPause: () => setPlaying(false),
       onEnded: () => {
         setPlaying(false);
-        setFrame(count - 1);
+        // The duration itself is beyond the final frame's presentation interval.
+        seek(count - 1);
       },
       onError: () => setError(true),
     },
@@ -208,7 +233,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
   const [dots, setDots] = useState<Dot[][] | null>();
   const [notes, setNotes] = useState<Review>();
   const [pauseOnMarks, setPauseOnMarks] = useState(false);
-  const { frame, playing, seek, toggle, events, playbackError } = useFrameClock(
+  const { frame, surface, playing, seek, toggle, events, playbackError } = useFrameClock(
     player,
     fps,
     frames,
@@ -347,6 +372,16 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
             <strong>
               <Clapperboard size={17} />
               {t("Match replay", "比赛回放")}
+              <a
+                href={fileURL(job.id, "video.mp4")}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("Open replay in new tab", "在新标签页打开回放")}
+                title={t("Open replay in new tab", "在新标签页打开回放")}
+                onClick={() => player.current?.pause()}
+              >
+                <ExternalLink size={16} />
+              </a>
             </strong>
             <span>
               {t("Frame", "帧")} {frame + 1} / {frames}
@@ -363,6 +398,7 @@ export function CoachReview({ job, data, player, visible, onEditing }: Props) {
                 aria-label={t("Annotated replay", "标注回放")}
                 {...events}
               />
+              <canvas ref={surface} aria-hidden="true" />
             </div>
             {!frozen && (
               <button

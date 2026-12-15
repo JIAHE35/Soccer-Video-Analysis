@@ -115,6 +115,14 @@ main:has(.review-studio) .report-title .meta {
   pointer-events: none;
   width: 100%;
 }
+.replay-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
 .replay-stage .whole-frame {
   width: 100%;
   height: 100%;
@@ -129,12 +137,14 @@ main:has(.review-studio) .report-title .meta {
   height: min(54vh, 520px);
 }
 .replay-stage .pitch-crop {
+  position: relative;
   width: 100%;
   flex: none;
   aspect-ratio: 1280/588;
   overflow: hidden;
 }
-.pitch-crop video {
+.pitch-crop video,
+.pitch-crop canvas {
   width: 140.625%;
   max-width: none;
 }

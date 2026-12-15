@@ -7,8 +7,45 @@ import {
   timecode,
   changeMoment,
   crossedMarker,
+  drawReplayFrame,
   locationOnBoard,
 } from "../src/review.ts";
+
+test("replay keeps the last good picture until a decoded frame is available", () => {
+  const draws = [];
+  const video = {
+    videoWidth: 1800,
+    videoHeight: 588,
+    readyState: 4,
+    paused: true,
+    currentTime: 0,
+    duration: 11.9,
+  };
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext: () => ({ drawImage: (...args) => draws.push(args) }),
+  };
+  drawReplayFrame(video, canvas);
+  assert.deepEqual(draws, [[video, 0, 0, 1800, 588]]);
+  for (const state of [
+    { readyState: 1 },
+    { seeking: true },
+    { ended: true, currentTime: 11.9 },
+    { videoHeight: 0 },
+  ]) {
+    drawReplayFrame({ ...video, videoWidth: 1280, ...state }, canvas);
+  }
+  assert.equal(draws.length, 1);
+  assert.deepEqual([canvas.width, canvas.height], [1800, 588]);
+  drawReplayFrame({ ...video, videoWidth: 1280, videoHeight: 720, paused: false }, canvas);
+  assert.equal(draws.length, 2);
+  assert.deepEqual([canvas.width, canvas.height], [1280, 720]);
+  const finalFrame = { ...video, ended: true, currentTime: seekTime(356, 30) };
+  drawReplayFrame(finalFrame, canvas);
+  assert.equal(draws.at(-1)[0], finalFrame);
+  drawReplayFrame(video, { getContext: () => null });
+});
 
 test("every seek lands in its frame, including the last frame of a three-minute upload", () => {
   const count = 5400;

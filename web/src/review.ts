@@ -16,6 +16,19 @@ export const atTime = (seconds: number, fps: number, frames: number) =>
   clampFrame(seconds * fps + 0.0001, frames);
 // Seek just inside the frame to avoid timestamp rounding to the preceding frame.
 export const seekTime = (frame: number, fps: number) => (frame + 0.1) / fps;
+// Keep the previous pixels during a seek or a decoder stall. A transparent
+// canvas leaves the native player visible if this browser lacks a 2D context.
+export function drawReplayFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement) {
+  const { videoWidth: width, videoHeight: height } = video;
+  // Some players report "ended" even after seeking into the last valid frame.
+  if (video.readyState < 2 || video.seeking || video.currentTime >= video.duration || !width || !height)
+    return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  ctx.drawImage(video, 0, 0, width, height);
+}
 export function timecode(frame: number, fps: number) {
   const ms = Math.round((1000 * frame) / fps);
   return (
